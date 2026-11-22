@@ -126,7 +126,10 @@ export function VisitTimeline({ onPressGym }: { onPressGym: (gym: Gym) => void }
           paddingHorizontal: 2,
         }}
       >
-        <Image source={{ uri: gym.imageUri }} style={{ width: 52, height: 52, borderRadius: 7 }} />
+        <Image
+          source={{ uri: gym.logoUri ?? gym.imageUri }}
+          style={{ width: 52, height: 52, borderRadius: 7 }}
+        />
         <View style={{ flex: 1, gap: 3 }}>
           <Text variant="display" size={21} numberOfLines={1}>
             {gym.name}

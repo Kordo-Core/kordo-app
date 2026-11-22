@@ -1,0 +1,16 @@
+# Fichiers exclus des compilations EAS : comme .gitignore, sauf les données réelles de test
+# (fake_data/real/), qu'on veut retrouver dans l'APK installé sur le téléphone.
+node_modules/
+dist/
+.expo/
+.env
+.DS_Store
+.claude/
+CLAUDE.md
+
+img-ia/
+
+# bases SQLite locales (jamais versionnées)
+*.db
+*.db-journal
+

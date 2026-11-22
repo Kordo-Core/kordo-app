@@ -204,7 +204,7 @@ export default function EditProfileScreen({ navigation }: Props) {
               left: (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Image
-                    source={{ uri: g.imageUri }}
+                    source={{ uri: g.logoUri ?? g.imageUri }}
                     style={{ width: 32, height: 32, borderRadius: theme.borderRadius.sm }}
                   />
                   <Text bold>{g.name}</Text>

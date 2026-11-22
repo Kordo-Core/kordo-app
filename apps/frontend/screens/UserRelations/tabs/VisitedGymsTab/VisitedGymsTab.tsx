@@ -55,7 +55,7 @@ export const VisitedGymsTab: React.FC<RelationTabProps> = ({ userId, query }) =>
           <ListRow
             left={
               <Image
-                source={{ uri: item.gym.imageUri }}
+                source={{ uri: item.gym.logoUri ?? item.gym.imageUri }}
                 style={{
                   width: THUMB_SIZE,
                   height: THUMB_SIZE,

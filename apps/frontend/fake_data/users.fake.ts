@@ -1,4 +1,5 @@
 import { User } from './db.types';
+import { ARKOSE_SETTER_NAMES, setterUserId } from './arkose.real';
 
 const avatar = (n: number) => `https://i.pravatar.cc/300?img=${n}`;
 
@@ -142,6 +143,24 @@ export const USERS: User[] = [
     updatedAt: '2025-05-09',
   },
 ];
+
+// Ouvreurs des salles Arkose réelles (prénom seulement), quand les données réelles sont présentes
+ARKOSE_SETTER_NAMES.forEach((firstName, i) => {
+  const id = setterUserId(firstName);
+  if (USERS.some((x) => x.id === id)) return;
+  USERS.push({
+    id,
+    username: id.replace('u-setter-', '') + '_ouvreur',
+    email: `${id.replace('u-setter-', '')}@arkose.example`,
+    firstName,
+    lastName: '',
+    isSetter: true,
+    avatarUrl: avatar(1 + (i % 70)),
+    bio: 'Ouvreur·se chez Arkose',
+    createdAt: '2024-01-01',
+    updatedAt: '2025-01-01',
+  });
+});
 
 export const getUserById = (id: string): User | undefined => USERS.find((u) => u.id === id);
 

@@ -1,4 +1,5 @@
 import { USERS } from './users.fake';
+import { ARKOSE_GYMS, kordoGymId } from './arkose.real';
 
 export type GymCategory = 'bloc' | 'lead' | 'both';
 
@@ -11,6 +12,8 @@ export interface Gym {
   imageUri: string;
   category: GymCategory;
   rating: number;
+  /** Logo / icône ronde de la salle (salles réelles) */
+  logoUri?: string;
 }
 
 export const GYMS: Gym[] = [
@@ -116,6 +119,41 @@ export const GYMS: Gym[] = [
   },
 ];
 
+// Salles Arkose parisiennes réelles (si le fichier de données réelles est présent) : elles mettent
+// à jour les salles fictives du même nom et ajoutent les autres. La couverture reste une photo de
+// salle Unsplash ; l'icône ronde est celle de la salle.
+const ARKOSE_COVERS = [
+  'https://images.unsplash.com/photo-1564769662533-4f00a87b4056?w=800&q=80',
+  'https://images.unsplash.com/photo-1775655111243-9382dc0cc089?w=800&q=80',
+  'https://images.unsplash.com/photo-1696105538782-7815474f28e0?w=800&q=80',
+  'https://images.unsplash.com/photo-1650819521156-d69c6a5a4564?w=800&q=80',
+  'https://images.unsplash.com/photo-1689775884478-9ed19b79d659?w=800&q=80',
+  'https://images.unsplash.com/photo-1501450626433-39bbf117090e?w=800&q=80',
+  'https://images.unsplash.com/photo-1571649123442-dc0e1965e037?w=800&q=80',
+  'https://images.unsplash.com/photo-1529861820-012514cbd6d5?w=800&q=80',
+];
+ARKOSE_GYMS.forEach((real, i) => {
+  const id = kordoGymId(real.slug);
+  const existing = GYMS.find((x) => x.id === id);
+  if (existing) {
+    existing.name = real.name;
+    existing.address = real.address;
+    existing.logoUri = real.logo;
+    return;
+  }
+  GYMS.push({
+    id,
+    name: real.name,
+    shortName: 'Arkose',
+    address: real.address,
+    description: `Salle de bloc Arkose, ${real.city}`,
+    imageUri: ARKOSE_COVERS[i % ARKOSE_COVERS.length],
+    category: 'bloc',
+    rating: 4.4 + ((i * 7) % 5) / 10,
+    logoUri: real.logo,
+  });
+});
+
 const gym = (id: string) => GYMS.find((g) => g.id === id)!;
 
 export interface RecentGymVisit {
@@ -185,6 +223,10 @@ export const GYM_LIVE_COUNTS: Record<string, number> = {
   'blockout-bordeaux': 15,
   'arkose-bordeaux': 28,
 };
+// Affluence fictive des salles réelles ajoutées
+GYMS.forEach((g, i) => {
+  if (GYM_LIVE_COUNTS[g.id] === undefined) GYM_LIVE_COUNTS[g.id] = 15 + ((i * 13) % 50);
+});
 
 /** Affluence de 10 h à 23 h, en pourcentage du pic, et heure en cours. */
 export const CROWD_BY_HOUR = [10, 14, 18, 24, 32, 28, 22, 30, 52, 74, 90, 100, 78, 44];

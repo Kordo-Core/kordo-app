@@ -11,3 +11,6 @@ img-ia/
 # bases SQLite locales (jamais versionnées)
 *.db
 *.db-journal
+
+# Données réelles récupérées pour des tests personnels : jamais versionnées
+apps/frontend/fake_data/real/

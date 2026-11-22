@@ -87,7 +87,7 @@ export function BlocDetailSheet({ detail, onOpenVideo }: BlocDetailSheetProps) {
       {/* Photo du bloc, avec le partage posé dessus */}
       <View style={{ height: 230, borderRadius: theme.borderRadius.card, overflow: 'hidden' }}>
         <Image
-          source={{ uri: bloc.blocUrl }}
+          source={{ uri: bloc.photoUrl ?? bloc.blocUrl }}
           accessibilityLabel={`Bloc ${bloc.name ?? ''}`}
           style={{ width: '100%', height: '100%' }}
           resizeMode="cover"

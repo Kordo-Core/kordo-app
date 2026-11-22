@@ -105,12 +105,15 @@ export default function SearchScreen() {
   );
 
   const gymRows = (
-    items: { gym: { id: string; name: string; imageUri: string }; subtitle: string }[],
+    items: {
+      gym: { id: string; name: string; imageUri: string; logoUri?: string };
+      subtitle: string;
+    }[],
   ) => (
     <View style={listCard}>
       {items.map(({ gym, subtitle }, i) => (
         <Pressable key={gym.id} onPress={() => openGym(gym.id)} style={rowStyle(i)}>
-          <Image source={{ uri: gym.imageUri }} style={thumb} />
+          <Image source={{ uri: gym.logoUri ?? gym.imageUri }} style={thumb} />
           <View style={{ flex: 1 }}>
             <Text bold size="md" numberOfLines={1}>
               {gym.name}

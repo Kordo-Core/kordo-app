@@ -73,6 +73,8 @@ export interface Bloc {
   sectorId: string;
   /** Image de couverture du bloc. */
   blocUrl?: string;
+  /** Photo complète du bloc sur le mur, en grand (fiche du bloc) ; à défaut, blocUrl */
+  photoUrl?: string;
   /** Description du bloc (style, mouvements clés, conseils de l'ouvreur). */
   description: string;
   createdAt: string;

@@ -30,7 +30,7 @@ import {
 } from 'core';
 import { CURRENT_USER, USERS } from './users.fake';
 import { GYMS, Gym } from './gyms.fake';
-import { BLOCS, BLOC_MEDIA, TOPS } from './climbing.fake';
+import { BLOCS, BLOC_MEDIA, TOPS, gymBlocIdAt } from './climbing.fake';
 
 // --- Posts (table "post" + sous-types par type) ---
 export const POSTS: Post[] = [
@@ -238,7 +238,7 @@ export const NOTIFICATIONS: Notification[] = [
     userId: CURRENT_USER.id,
     type: 'new_bloc',
     gymId: 'arkose-nation', // salle en favoris (cf. FAVORITE_GYMS_DB)
-    blocId: 'arkose-nation-bloc-3',
+    blocId: gymBlocIdAt('arkose-nation', 2),
     isRead: false,
     createdAt: hoursAgo(1),
   },
@@ -493,7 +493,7 @@ const buildActivityTops = (
   Array.from({ length: n }, (_, i) => ({
     id: `${activityPostId}-top-${i + 1}`,
     userId,
-    blocId: `${gymId}-bloc-${i + 1}`,
+    blocId: gymBlocIdAt(gymId, i),
     activityPostId,
     isFlash: i % 4 === 0,
     createdAt: '2025-05-22T18:30:00Z',
@@ -514,7 +514,7 @@ const ACTIVITY_VIDEO_URLS = [
 ];
 const EXTRA_BLOC_MEDIA: BlocMedia[] = Array.from({ length: 5 }, (_, i) => ({
   id: `am-${i + 1}`,
-  blocId: `arkose-nation-bloc-${i + 1}`,
+  blocId: gymBlocIdAt('arkose-nation', i),
   userId: 'u-adam',
   url: ACTIVITY_VIDEO_URLS[i % ACTIVITY_VIDEO_URLS.length],
   createdAt: '2025-05-22T18:30:00Z',

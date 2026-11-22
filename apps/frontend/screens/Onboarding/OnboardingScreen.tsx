@@ -81,7 +81,7 @@ export default function OnboardingScreen({ navigation }: Props) {
             }}
           >
             <Image
-              source={{ uri: gym.imageUri }}
+              source={{ uri: gym.logoUri ?? gym.imageUri }}
               style={{
                 width: 52,
                 height: 52,

@@ -16,6 +16,17 @@ import {
 } from './db.types';
 import { GYMS } from './gyms.fake';
 import { CURRENT_USER, USERS } from './users.fake';
+import {
+  ARKOSE_GYMS,
+  ArkoseGym,
+  kordoBlocName,
+  kordoGrade,
+  kordoGymId,
+  kordoSector,
+  kordoTags,
+  routeTypeNames,
+  setterUserId,
+} from './arkose.real';
 
 // --- RNG déterministe (mêmes données fictives à chaque exécution) ---
 function seed(str: string): () => number {
@@ -60,11 +71,15 @@ const BASE_COORDS: Record<string, { lat: number; lng: number }> = {
 // --- Salles (table "gym") dérivées des salles affichées ---
 export const GYMS_DB: GymRecord[] = GYMS.map((g, i) => {
   const base = g.id.includes('bordeaux') ? BASE_COORDS.bordeaux : BASE_COORDS.default;
+  // Coordonnées réelles pour les salles Arkose récupérées
+  const gps = ARKOSE_GYMS.find((a) => kordoGymId(a.slug) === g.id)?.gps;
   return {
     id: g.id,
     brandId: brandIdByShortName[g.shortName] ?? 'b-arkose',
     name: g.name,
-    location: { lat: base.lat + i * 0.012, lng: base.lng + i * 0.009 },
+    location: gps
+      ? { lat: gps[0], lng: gps[1] }
+      : { lat: base.lat + i * 0.012, lng: base.lng + i * 0.009 },
     createdAt: '2021-04-15',
   };
 });
@@ -88,6 +103,11 @@ export const TAGS: Tag[] = [
   { id: 't-core', name: 'Gainage', group: 'body' },
   { id: 't-arms', name: 'Bras', group: 'body' },
   { id: 't-flex', name: 'Souplesse', group: 'body' },
+  // Repris des types de mouvements Arkose (données réelles)
+  { id: 't-placement', name: 'Placement', group: 'body' },
+  { id: 't-method', name: 'À méthode', group: 'body' },
+  { id: 't-commit', name: 'Engagement', group: 'body' },
+  { id: 't-coord', name: 'Coordination', group: 'body' },
 ];
 
 // --- Plan de salle : 15 secteurs (tracés SVG, viewBox 0 0 280 251) ---
@@ -183,6 +203,73 @@ export const BLOC_TAGS: BlocTag[] = [];
 export const TOPS: Top[] = [];
 export const BLOC_MEDIA: BlocMedia[] = [];
 
+// Blocs réels d'une salle Arkose, traduits au format Kordo. Les validations et vidéos restent
+// fictives (aucune donnée d'utilisateur n'est reprise de la source).
+function addRealBlocs(gymId: string, real: ArkoseGym, sectors: Sector[], rng: () => number) {
+  const sessionIds = new Map<string, string>();
+  const used = new Set<string>();
+  real.boulders.forEach((b) => {
+    if (b.label === undefined) return;
+    const day = (b.createdAt ?? '2025-01-01').slice(0, 10);
+    const setterId = b.setters[0] ? setterUserId(b.setters[0]) : SETTERS[0].id;
+    let sessionId = sessionIds.get(day);
+    if (!sessionId) {
+      sessionId = `${gymId}-session-${day}`;
+      sessionIds.set(day, sessionId);
+      SETTING_SESSIONS.push({ id: sessionId, setterId, gymId, createdAt: day });
+    }
+    let blocId = `${gymId}-bloc-${b.zone}-${b.num}-${b.label}`;
+    while (used.has(blocId)) blocId += 'b';
+    used.add(blocId);
+    const grade = kordoGrade(b);
+    const moves = routeTypeNames(real, b);
+    BLOCS.push({
+      id: blocId,
+      setterId,
+      gymId,
+      settingSessionId: sessionId,
+      name: kordoBlocName(real, b),
+      grade,
+      points: b.points ?? gradePoints(grade),
+      sectorId: sectors[kordoSector(b) - 1].id,
+      blocUrl: b.photo ?? blocPhoto(blocId),
+      photoUrl: b.photoFull ?? undefined,
+      description: moves.length
+        ? `Secteur ${b.zone} · ${moves.join(', ')}.`
+        : `Secteur ${b.zone} · ouvert par l'équipe Arkose.`,
+      createdAt: day,
+    });
+    kordoTags(real, b).forEach((tagId) =>
+      BLOC_TAGS.push({ id: `${blocId}-${tagId}`, blocId, tagId }),
+    );
+    // Validations fictives : plus nombreuses sur les blocs les plus réussis en vrai. Les autres
+    // grimpeurs d'abord ; l'utilisateur connecté n'a validé qu'environ un bloc sur cinq.
+    const others = CLIMBERS.filter((u) => u.id !== CURRENT_USER.id);
+    const topCount = Math.min(others.length, Math.round(Math.sqrt(b.sentsCount || 0) / 2));
+    const climbers = range(topCount).map((t) => others[(t + b.num) % others.length].id);
+    if (rng() < 0.2) climbers.push(CURRENT_USER.id);
+    climbers.forEach((userId, t) =>
+      TOPS.push({
+        id: `${blocId}-top-${t + 1}`,
+        userId,
+        blocId,
+        isFlash: rng() > 0.7,
+        createdAt: day,
+      }),
+    );
+    // Une ou deux vidéos de méthode fictives
+    range(1 + Math.floor(rng() * 2)).forEach((v) =>
+      BLOC_MEDIA.push({
+        id: `${blocId}-video-${v + 1}`,
+        blocId,
+        userId: pick(rng, CLIMBERS).id,
+        url: pick(rng, METHOD_VIDEOS),
+        createdAt: day,
+      }),
+    );
+  });
+}
+
 GYMS_DB.forEach((gym) => {
   const rng = seed(gym.id);
 
@@ -197,6 +284,13 @@ GYMS_DB.forEach((gym) => {
     SECTORS.push(sector);
     return sector;
   });
+
+  // Salle Arkose réelle : ses vrais blocs à la place des blocs générés
+  const real = ARKOSE_GYMS.find((a) => kordoGymId(a.slug) === gym.id);
+  if (real) {
+    addRealBlocs(gym.id, real, sectors, rng);
+    return;
+  }
 
   // 2 sessions d'ouverture
   const sessions = range(2).map((s) => {
@@ -317,6 +411,12 @@ export function getCurrentUserRank(gymId: string): RankingEntry | undefined {
 
 /** Blocs d'une salle, enrichis du secteur, de l'ouvreur et des tags. */
 const blocsByGym = new Map<string, BlocDetail[]>();
+/** Identifiant du n-ième bloc d'une salle (0 = le premier), que les blocs soient fictifs ou réels */
+export const gymBlocIdAt = (gymId: string, index: number): string => {
+  const blocs = BLOCS.filter((b) => b.gymId === gymId);
+  return blocs.length ? blocs[index % blocs.length].id : `${gymId}-bloc-${index + 1}`;
+};
+
 export function getBlocsByGym(gymId: string): BlocDetail[] {
   let details = blocsByGym.get(gymId);
   if (!details) {
