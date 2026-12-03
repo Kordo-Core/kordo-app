@@ -24,6 +24,7 @@ import { usePostOptions } from '../PostOptionsPanel/usePostOptions';
 import { motion } from '../../../animations/motion';
 import { BoulderPublic } from 'core';
 import { CENTERED_TEXT } from '../../../utils/centeredText';
+import { useAnchor } from '../../../providers/AnchorProvider';
 
 // Paliers de grade de largeur 5 (1-5, 6-10, …, 26-30) → couleur du palier (idx 0..5).
 const GRADE_PALIER_COLORS = ['yellow', 'green', 'blue', 'red', 'black', 'purple'] as const;
@@ -44,8 +45,11 @@ export const Activity: React.FC<ActivityProps> = ({
   onPressBloc,
   onPressUser,
   style,
+  anchorId,
 }) => {
   const theme = useTheme();
+  const cardRef = useAnchor(anchorId);
+  const meetsRef = useAnchor(anchorId && `${anchorId}.meets`);
   // Pastille posée sur la photo : voile très sombre (vert-noir en clair, noir en sombre)
   const GLASS = `rgba(${theme.colors.scrim}, 0.55)`;
   const fullName = [activity.user.firstName, activity.user.lastName].filter(Boolean).join(' ');
@@ -259,7 +263,7 @@ export const Activity: React.FC<ActivityProps> = ({
 
   return (
     <View>
-      <View style={[cardStyle, style]}>
+      <View ref={cardRef} collapsable={false} style={[cardStyle, style]}>
         <PostHeader
           user={activity.user}
           meta={`${formatPostDate(activity.createdAt)} · ${activity.gym.name}`}
@@ -364,6 +368,7 @@ export const Activity: React.FC<ActivityProps> = ({
         {/* Personnes rencontrées pendant la séance : l'appui ouvre la liste complète */}
         {meets.length > 0 && (
           <Pressable
+            ref={meetsRef}
             onPress={() => setMeetsOpen(true)}
             accessibilityRole="button"
             accessibilityLabel={`${meetsLabel}, voir les personnes rencontrées`}
@@ -413,6 +418,7 @@ export const Activity: React.FC<ActivityProps> = ({
           commentCount={comments.length}
           onPressComments={() => setCommentsOpen(true)}
           onPressOptions={options.openOptions}
+          anchorId={anchorId}
         />
       </View>
 

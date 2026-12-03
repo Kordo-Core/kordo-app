@@ -1,11 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import {
-  FlatList,
-  LayoutChangeEvent,
-  ListRenderItem,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { LayoutChangeEvent, ListRenderItem, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '@emotion/react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CollapsibleCard, IconButton, LiveBadge, ProgressTile, Text } from 'kordo-ui';
@@ -26,6 +20,11 @@ import {
 import { BlocFilters } from './components/BlocFilters/BlocFilters';
 import { BlocSort, LEVEL_LABELS } from './components/BlocFilters/BlocFilters.types';
 import { EmptyState } from '../../../../components/EmptyState/EmptyState';
+import { Anchor } from '../../../../tour/Anchor';
+import { firstSteps } from '../../../../tour/firstSteps';
+import { useTourScroller } from '../../../../tour/useTourScroller';
+import Animated from 'react-native-reanimated';
+import { useTour } from '../../../../tour/TourProvider';
 
 const TOAST_DURATION = 1800;
 const GRADES_PER_ROW = 3;
@@ -80,7 +79,6 @@ export function BlocsTab({ gymId, header, onBoulderSelected }: BlocsTabProps) {
         gradeIndex(detail.bloc.grade) <= maxLevel &&
         Array.from(checkedGroups.values()).every((ids) => detail.tags.some((t) => ids.has(t.id))),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocs, selectedSectorId, selectedGrade, tagIds, maxLevel]);
 
   // Numéro d'un secteur, le même que sur le plan
@@ -172,14 +170,18 @@ export function BlocsTab({ gymId, header, onBoulderSelected }: BlocsTabProps) {
     (id: string, status: RowStatus) => {
       const name = blocs.find((d) => d.bloc.id === id)?.bloc.name ?? 'Bloc';
       setToast(status === 'validated' ? `${name} validé !` : 'Validation retirée');
+      // Premiers pas : « Valider ton premier bloc »
+      if (status === 'validated') firstSteps.blocValidated();
       if (toastTimer.current) clearTimeout(toastTimer.current);
       toastTimer.current = setTimeout(() => setToast(null), TOAST_DURATION);
     },
     [blocs],
   );
 
+  // Visite guidée : les lignes ne se valident pas, un toucher ouvre seulement le bloc
+  const { active: tourActive } = useTour();
   const { gestureFor, statuses, getInitialOffset, activeId, activeDragX, register, unregister } =
-    useBlocSwipe({ initialValidated, screenWidth, onSelect, onStatusChange });
+    useBlocSwipe({ initialValidated, screenWidth, onSelect, onStatusChange, locked: tourActive });
 
   // Progression : blocs validés et points, au total et par couleur
   const progress = useMemo(() => {
@@ -196,10 +198,12 @@ export function BlocsTab({ gymId, header, onBoulderSelected }: BlocsTabProps) {
       }
     });
     return { totals, done, points };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocs, statuses, gradeColors]);
 
   const keyExtractor = useCallback((row: BlocRow) => row.key, []);
+  const scroller = useTourScroller('gym');
+  // Premier bloc de la liste : la visite propose de l'ouvrir
+  const firstBlocKey = blocsData.find((r) => r.type !== 'header')?.key;
   const renderItem = useCallback<ListRenderItem<BlocRow>>(
     ({ item }) =>
       item.type === 'header' ? (
@@ -207,19 +211,30 @@ export function BlocsTab({ gymId, header, onBoulderSelected }: BlocsTabProps) {
           <Text variant="eyebrow">{item.title}</Text>
         </Styled.SectionHeader>
       ) : (
-        <BlocSwipeRow
-          id={item.detail.bloc.id}
-          detail={item.detail}
-          status={statuses[item.detail.bloc.id]}
-          gesture={gestureFor(item.detail.bloc.id)}
-          getInitialOffset={getInitialOffset}
-          activeId={activeId}
-          activeDragX={activeDragX}
-          register={register}
-          unregister={unregister}
-        />
+        <Anchor id={item.key === firstBlocKey && 'gym.firstbloc'}>
+          <BlocSwipeRow
+            id={item.detail.bloc.id}
+            detail={item.detail}
+            status={statuses[item.detail.bloc.id]}
+            gesture={gestureFor(item.detail.bloc.id)}
+            getInitialOffset={getInitialOffset}
+            activeId={activeId}
+            activeDragX={activeDragX}
+            register={register}
+            unregister={unregister}
+          />
+        </Anchor>
       ),
-    [statuses, gestureFor, getInitialOffset, activeId, activeDragX, register, unregister],
+    [
+      statuses,
+      gestureFor,
+      getInitialOffset,
+      activeId,
+      activeDragX,
+      register,
+      unregister,
+      firstBlocKey,
+    ],
   );
 
   const onWhite = { color: theme.colors.neutral.white };
@@ -236,75 +251,79 @@ export function BlocsTab({ gymId, header, onBoulderSelected }: BlocsTabProps) {
       {header}
 
       {/* Ta progression : chaque couleur est aussi un filtre de la liste */}
-      <LinearGradient
-        colors={theme.colors.hero}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          marginHorizontal: 14,
-          padding: theme.spacing.lg,
-          gap: theme.spacing.md,
-          borderRadius: 12,
-          boxShadow: `0px 16px 32px ${theme.mode === 'dark' ? 'rgba(0, 163, 111, 0.25)' : 'rgba(0, 132, 90, 0.25)'}`,
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ flex: 1, gap: theme.spacing.xs }}>
-            <Text variant="eyebrow" size={12} style={onGreen}>
-              Ta progression
-            </Text>
-            <Text
-              variant="display"
-              size={screenWidth < 375 ? 28 : 35}
-              style={[onWhite, { textTransform: 'none', lineHeight: screenWidth < 375 ? 28 : 35 }]}
-            >
-              {progress.done} validés · {progress.points.toLocaleString('fr-FR')} pts
-            </Text>
-          </View>
-          <IconButton
-            icon="options"
-            variant="tint"
-            size={42}
-            accessibilityLabel={`Filtres, ${activeFilters} actifs`}
-            badge={activeFilters > 0 ? activeFilters : undefined}
-            badgeTone="accent"
-            onPress={() => setFiltersOpen(true)}
-          />
-        </View>
-        <View accessibilityRole="radiogroup" style={{ gap: 6 }}>
-          {gradeRows.map((row, r) => (
-            <View key={r} style={{ flexDirection: 'row', gap: 6 }}>
-              {row.map((g, c) => {
-                const i = r * GRADES_PER_ROW + c;
-                const { done, total } = progress.totals[i];
-                return (
-                  <ProgressTile
-                    key={g.label}
-                    label={`${done} / ${total}`}
-                    color={g.color}
-                    value={total ? done / total : 0}
-                    selected={selectedGrade === i}
-                    accessibilityLabel={`Couleur ${g.label}, ${done} validés sur ${total}`}
-                    onPress={() => setSelectedGrade(selectedGrade === i ? null : i)}
-                  />
-                );
-              })}
+      <Anchor id="gym.progress" style={{ marginHorizontal: 14 }}>
+        <LinearGradient
+          colors={theme.colors.hero}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            padding: theme.spacing.lg,
+            gap: theme.spacing.md,
+            borderRadius: 12,
+            boxShadow: `0px 16px 32px ${theme.mode === 'dark' ? 'rgba(0, 163, 111, 0.25)' : 'rgba(0, 132, 90, 0.25)'}`,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, gap: theme.spacing.xs }}>
+              <Text variant="eyebrow" size={12} style={onGreen}>
+                Ta progression
+              </Text>
+              <Text
+                variant="display"
+                size={screenWidth < 375 ? 28 : 35}
+                style={[
+                  onWhite,
+                  { textTransform: 'none', lineHeight: screenWidth < 375 ? 28 : 35 },
+                ]}
+              >
+                {progress.done} validés · {progress.points.toLocaleString('fr-FR')} pts
+              </Text>
             </View>
-          ))}
-        </View>
-      </LinearGradient>
+            <Anchor id="gym.filters">
+              <IconButton
+                icon="options"
+                variant="tint"
+                size={42}
+                accessibilityLabel={`Filtres, ${activeFilters} actifs`}
+                badge={activeFilters > 0 ? activeFilters : undefined}
+                badgeTone="accent"
+                onPress={() => setFiltersOpen(true)}
+              />
+            </Anchor>
+          </View>
+          <View accessibilityRole="radiogroup" style={{ gap: 6 }}>
+            {gradeRows.map((row, r) => (
+              <View key={r} style={{ flexDirection: 'row', gap: 6 }}>
+                {row.map((g, c) => {
+                  const i = r * GRADES_PER_ROW + c;
+                  const { done, total } = progress.totals[i];
+                  return (
+                    <ProgressTile
+                      key={g.label}
+                      label={`${done} / ${total}`}
+                      color={g.color}
+                      value={total ? done / total : 0}
+                      selected={selectedGrade === i}
+                      accessibilityLabel={`Couleur ${g.label}, ${done} validés sur ${total}`}
+                      onPress={() => setSelectedGrade(selectedGrade === i ? null : i)}
+                    />
+                  );
+                })}
+              </View>
+            ))}
+          </View>
+        </LinearGradient>
+      </Anchor>
 
-      <CollapsibleCard
-        title="Plan de la salle"
-        right={<LiveBadge label="47 en séance" />}
-        style={{ marginHorizontal: 14 }}
-      >
-        <GymMap
-          sectors={sectors}
-          selectedSectorId={selectedSectorId}
-          onSelectSector={setSelectedSectorId}
-        />
-      </CollapsibleCard>
+      <Anchor id="gym.map" style={{ marginHorizontal: 14 }}>
+        <CollapsibleCard title="Plan de la salle" right={<LiveBadge label="47 en séance" />}>
+          <GymMap
+            sectors={sectors}
+            selectedSectorId={selectedSectorId}
+            onSelectSector={setSelectedSectorId}
+          />
+        </CollapsibleCard>
+      </Anchor>
 
       <Text size="xs" appearance="gray" style={{ marginHorizontal: 20 }}>
         Glisse un bloc vers la droite (ou touche ✓) pour le valider.
@@ -314,7 +333,8 @@ export function BlocsTab({ gymId, header, onBoulderSelected }: BlocsTabProps) {
 
   return (
     <>
-      <FlatList
+      <Animated.FlatList
+        {...scroller}
         data={blocsData}
         extraData={statuses}
         keyExtractor={keyExtractor}

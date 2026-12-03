@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Animated, {
+  Easing,
   useSharedValue,
   useAnimatedStyle,
   withTiming,
@@ -36,6 +37,7 @@ export const Panel: React.FC<PanelProps> = ({
   isOpen = false,
   onClose,
   tone = 'surface',
+  scrollerRef,
 }) => {
   const theme = useTheme();
   // Hauteur de la fenêtre, base de tous les calculs de position
@@ -55,6 +57,31 @@ export const Panel: React.FC<PanelProps> = ({
   const restTop = Math.max(height * (1 - OPEN_RATIO), height - sheetHeight);
   // Position la plus haute atteignable : le bas du bloc aligné sur le bas de la zone visible (au-dessus du clavier)
   const topMin = availableHeight - sheetHeight;
+
+  // Défilement piloté de l'extérieur (visite guidée) : même plage que le geste, de restTop à topMin
+  useEffect(() => {
+    if (!scrollerRef) return;
+    const range = () => Math.max(0, restTop - topMin);
+    scrollerRef.current = {
+      getY: () => restTop - translateY.value,
+      getMax: range,
+      scrollTo: (y) => {
+        translateY.value = restTop - Math.max(0, Math.min(y, range()));
+      },
+      animateTo: (y, duration) =>
+        new Promise<void>((resolve) => {
+          translateY.value = withTiming(restTop - Math.max(0, Math.min(y, range())), {
+            duration,
+            easing: Easing.inOut(Easing.cubic),
+          });
+          setTimeout(resolve, duration + 20);
+        }),
+    };
+    return () => {
+      scrollerRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scrollerRef, restTop, topMin]);
 
   // Décalage vertical du haut du bloc (0 = collé en haut, height = entièrement hors écran en bas)
   const translateY = useSharedValue(height);

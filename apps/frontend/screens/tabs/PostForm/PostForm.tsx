@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '@emotion/react';
@@ -19,6 +19,11 @@ import { ActivityForm, gradeTier } from './components/ActivityForm/ActivityForm'
 import { PublicationForm } from './components/PublicationForm/PublicationForm';
 import { MessageForm } from './components/MessageForm/MessageForm';
 import { NowForm } from './components/NowForm/NowForm';
+import { CURRENT_PROFILE } from '../../../fake_data/onboarding.fake';
+import { Anchor } from '../../../tour/Anchor';
+import { firstSteps } from '../../../tour/firstSteps';
+import { useTour } from '../../../tour/TourProvider';
+import { useTourScroller } from '../../../tour/useTourScroller';
 
 // Second mot du titre selon le type de publication
 const TYPE_WORDS: Record<PostType, string> = {
@@ -162,16 +167,62 @@ export default function PostForm() {
     ]);
   };
 
+  // Séance déjà remplie : à l'ouverture d'un formulaire d'activité vierge, Kordo reprend la
+  // dernière séance (salle, session, blocs validés). Les vidéos de méthode postées sur ces
+  // blocs s'ajoutent alors toutes seules. Priorité à une salle où l'utilisateur a des méthodes.
+  const focused = useIsFocused();
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (!focused || prefilled || type !== 'activity' || gymId) return;
+    setPrefilled(true);
+    const order = [
+      CURRENT_PROFILE.mainGymId,
+      ...GYMS.map((g) => g.id).filter((id) => id !== CURRENT_PROFILE.mainGymId),
+    ].filter((id) => getUserSessions(id).length > 0);
+    const pick =
+      order.find((id) => getBlocsByGym(id).some(({ bloc }) => getCurrentUserBlocMethod(bloc.id))) ??
+      order[0];
+    if (!pick) return;
+    const blocs = getBlocsByGym(pick);
+    const withMethod = blocs.filter(({ bloc }) => getCurrentUserBlocMethod(bloc.id));
+    const others = blocs.filter((b) => !withMethod.includes(b));
+    const chosen = [
+      ...withMethod.slice(0, 2),
+      ...others.slice(0, 3 - Math.min(2, withMethod.length)),
+    ];
+    setGymId(pick);
+    setSessionId(getUserSessions(pick)[0]?.id ?? null);
+    handleBlocsChange(chosen.map(({ bloc }) => bloc.id));
+    setIncludeMeets(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focused]);
+
+  const tour = useTour();
+  // Le bouton « Glisser pour publier » est posé par-dessus le bas de la liste
+  const scroller = useTourScroller('post', undefined, { bottomInset: footerHeight });
+
   const publish = () => {
-    addToast({
-      message: 'Publication créée',
-      type: 'success',
-      showLoader: false,
-      isClosable: true,
-      duration: 2500,
-    });
-    // Laisse le temps de voir la confirmation du curseur avant de revenir au fil
-    setTimeout(() => navigation.navigate('Home'), 900);
+    firstSteps.published();
+    // Laisse le temps de voir la confirmation du curseur, revient au fil, puis confirme par un
+    // toast une fois l'accueil affiché (la visite guidée reprend au même moment)
+    setTimeout(() => {
+      const inTour = tour.active;
+      tour.emit('published');
+      navigation.navigate('Home');
+      // Pendant la visite guidée, pas de toast : la bulle de la visite prend le relais
+      if (inTour) return;
+      setTimeout(
+        () =>
+          addToast({
+            message: 'Publication créée',
+            type: 'success',
+            showLoader: false,
+            isClosable: true,
+            duration: 2500,
+          }),
+        350,
+      );
+    }, 650);
   };
 
   return (
@@ -192,7 +243,8 @@ export default function PostForm() {
         }
       />
 
-      <ScrollView
+      <Animated.ScrollView
+        {...scroller}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: theme.spacing.lg,
@@ -216,7 +268,9 @@ export default function PostForm() {
             </Animated.View>
           </View>
 
-          <PostTypeSelector value={type} onChange={setType} />
+          <Anchor id="post.type">
+            <PostTypeSelector value={type} onChange={setType} />
+          </Anchor>
 
           {type === 'activity' && (
             <ActivityForm
@@ -296,7 +350,7 @@ export default function PostForm() {
             />
           )}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Action finale : glisser pour publier, ancrée en bas d'écran (la barre de navigation
           est masquée ici) sur un fondu qui fait disparaître le formulaire en dessous */}
@@ -327,7 +381,9 @@ export default function PostForm() {
           </Defs>
           <Rect width="100%" height="100%" fill="url(#publish-fade)" />
         </Svg>
-        <SlideToConfirm label="Glisser pour publier" doneLabel="Publié !" onConfirm={publish} />
+        <Anchor id="post.publish">
+          <SlideToConfirm label="Glisser pour publier" doneLabel="Publié !" onConfirm={publish} />
+        </Anchor>
       </View>
     </ScreenLayout>
   );

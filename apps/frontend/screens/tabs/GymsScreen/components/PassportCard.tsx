@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from '@emotion/react';
-import { DateSeal, PostageStamp, Text } from 'kordo-ui';
+import { DateSeal, PostageStamp, Text, useAnchor } from 'kordo-ui';
 import { Gym, GYMS, PASSPORT_TOTAL, VISIT_LOG } from '../../../../fake_data/gyms.fake';
 import { franchiseInk } from './franchiseInk';
 
@@ -77,8 +77,13 @@ export function PassportCard({ onPressGym }: { onPressGym: (gym: Gym) => void })
     };
   });
 
+  // Repère de la visite guidée posé sur la carte elle-même (hors marges)
+  const anchorRef = useAnchor('gyms.passport');
+
   return (
     <View
+      ref={anchorRef}
+      collapsable={false}
       style={{
         marginHorizontal: theme.spacing.lg,
         padding: theme.spacing.lg,

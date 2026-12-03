@@ -13,6 +13,7 @@ import { Text } from '../../atoms/Text/Text';
 import { Icon } from '../../atoms/Icon/Icon';
 import { motion } from '../../../animations/motion';
 import { CENTERED_TEXT } from '../../../utils/centeredText';
+import { useAnchor } from '../../../providers/AnchorProvider';
 
 const DOUBLE_TAP_MS = 280;
 
@@ -125,8 +126,12 @@ export function PostActions(props: {
   onPressComments: () => void;
   /** Bouton « ⋯ » : ouvre le panneau d'options du post (partager, signaler, supprimer…) */
   onPressOptions: () => void;
+  /** Repères `<id>.like` et `<id>.comments` pour la visite guidée */
+  anchorId?: string;
 }) {
   const theme = useTheme();
+  const likeRef = useAnchor(props.anchorId && `${props.anchorId}.like`);
+  const commentsRef = useAnchor(props.anchorId && `${props.anchorId}.comments`);
   const pop = useSharedValue(1);
   const wasLiked = useRef(props.liked);
   useEffect(() => {
@@ -160,6 +165,7 @@ export function PostActions(props: {
     >
       {props.likesEnabled && (
         <Pressable
+          ref={likeRef}
           onPress={props.onToggleLike}
           accessibilityLabel="J’aime"
           accessibilityState={{ selected: props.liked }}
@@ -182,6 +188,7 @@ export function PostActions(props: {
       )}
       {props.commentsEnabled && (
         <Pressable
+          ref={commentsRef}
           onPress={props.onPressComments}
           accessibilityLabel="Commentaires"
           style={actionStyle}

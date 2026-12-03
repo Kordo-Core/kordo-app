@@ -18,6 +18,7 @@ import {
   getSectorsByGym,
   getTopCount,
 } from '../../../../../fake_data';
+import { Anchor } from '../../../../../tour/Anchor';
 
 const TIER_COLORS = ['yellow', 'green', 'blue', 'red', 'black', 'purple'] as const;
 const TIER_LABELS = ['Jaune', 'Vert', 'Bleu', 'Rouge', 'Noir', 'Violet'];
@@ -114,7 +115,7 @@ export function BlocDetailSheet({ detail, onOpenVideo }: BlocDetailSheetProps) {
       {/* Fiche : 18 px de marge (12 du panneau + 6) et 22 px sous la photo, comme la maquette */}
       <View style={{ paddingHorizontal: 6, paddingTop: 8, gap: 14 }}>
         {/* Cotation, nom, ouvreur et points */}
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+        <Anchor id="bloc.info" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <View
@@ -153,9 +154,9 @@ export function BlocDetailSheet({ detail, onOpenVideo }: BlocDetailSheetProps) {
               {bloc.points} pts
             </Text>
           </View>
-        </View>
+        </Anchor>
 
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Anchor id="bloc.stats" style={{ flexDirection: 'row', gap: 8 }}>
           {[
             { v: String(topCount), l: 'tops' },
             { v: `${flashRate} %`, l: 'flash' },
@@ -180,7 +181,7 @@ export function BlocDetailSheet({ detail, onOpenVideo }: BlocDetailSheetProps) {
               </Text>
             </View>
           ))}
-        </View>
+        </Anchor>
 
         {tags.length > 0 && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -209,87 +210,89 @@ export function BlocDetailSheet({ detail, onOpenVideo }: BlocDetailSheetProps) {
           </Text>
         )}
 
-        <Text variant="eyebrow" size={12} style={{ marginTop: 4 }}>
-          Méthodes vidéo · {videos.length}
-        </Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          // Rangée qui déborde jusqu’au bord de l’écran, premier élément à 14 px
-          style={{ marginHorizontal: -18 }}
-          contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}
-        >
-          {videos.map((v, i) => (
+        <Anchor id="bloc.videos" style={{ gap: 14 }}>
+          <Text variant="eyebrow" size={12} style={{ marginTop: 4 }}>
+            Méthodes vidéo · {videos.length}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            // Rangée qui déborde jusqu’au bord de l’écran, premier élément à 14 px
+            style={{ marginHorizontal: -18 }}
+            contentContainerStyle={{ gap: 10, paddingHorizontal: 14 }}
+          >
+            {videos.map((v, i) => (
+              <Pressable
+                key={v.id}
+                onPress={() => onOpenVideo(videos, i)}
+                style={({ pressed }) => ({
+                  width: 120,
+                  height: 160,
+                  borderRadius: 8,
+                  overflow: 'hidden',
+                  backgroundColor: theme.colors.surfaceAlt,
+                  transform: [{ scale: pressed ? 0.95 : 1 }],
+                })}
+              >
+                <Image source={{ uri: bloc.blocUrl }} style={{ width: '100%', height: '100%' }} />
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: 'rgba(0, 0, 0, 0.25)',
+                  }}
+                />
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 61,
+                    left: 41,
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    paddingLeft: 2,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                  }}
+                >
+                  <Icon name="play" size="sm" color="#0B1410" />
+                </View>
+                <Text
+                  size="xs"
+                  bold
+                  appearance="white"
+                  style={{ position: 'absolute', left: 10, bottom: 8 }}
+                >
+                  {v.name}
+                </Text>
+              </Pressable>
+            ))}
             <Pressable
-              key={v.id}
-              onPress={() => onOpenVideo(videos, i)}
+              onPress={addVideo}
               style={({ pressed }) => ({
                 width: 120,
                 height: 160,
                 borderRadius: 8,
-                overflow: 'hidden',
-                backgroundColor: theme.colors.surfaceAlt,
+                borderWidth: 2,
+                borderStyle: 'dashed',
+                borderColor: theme.colors.border,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 6,
                 transform: [{ scale: pressed ? 0.95 : 1 }],
               })}
             >
-              <Image source={{ uri: bloc.blocUrl }} style={{ width: '100%', height: '100%' }} />
-              <View
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  backgroundColor: 'rgba(0, 0, 0, 0.25)',
-                }}
-              />
-              <View
-                style={{
-                  position: 'absolute',
-                  top: 61,
-                  left: 41,
-                  width: 38,
-                  height: 38,
-                  borderRadius: 19,
-                  paddingLeft: 2,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                }}
-              >
-                <Icon name="play" size="sm" color="#0B1410" />
-              </View>
-              <Text
-                size="xs"
-                bold
-                appearance="white"
-                style={{ position: 'absolute', left: 10, bottom: 8 }}
-              >
-                {v.name}
+              <Icon name="CameraRegular" size="md" color={theme.colors.textMuted} />
+              <Text size="xs" bold appearance="gray" style={{ textAlign: 'center' }}>
+                Ajouter{'\n'}ta vidéo
               </Text>
             </Pressable>
-          ))}
-          <Pressable
-            onPress={addVideo}
-            style={({ pressed }) => ({
-              width: 120,
-              height: 160,
-              borderRadius: 8,
-              borderWidth: 2,
-              borderStyle: 'dashed',
-              borderColor: theme.colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              transform: [{ scale: pressed ? 0.95 : 1 }],
-            })}
-          >
-            <Icon name="CameraRegular" size="md" color={theme.colors.textMuted} />
-            <Text size="xs" bold appearance="gray" style={{ textAlign: 'center' }}>
-              Ajouter{'\n'}ta vidéo
-            </Text>
-          </Pressable>
-        </ScrollView>
+          </ScrollView>
+        </Anchor>
 
         {/* J'aime et validation, à la fin de la fiche */}
       </View>

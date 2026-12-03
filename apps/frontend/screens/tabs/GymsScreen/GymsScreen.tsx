@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,6 +22,9 @@ import { TopGyms } from './components/TopGyms';
 import { FavoriteGyms } from './components/FavoriteGyms';
 import { GymCategories } from './components/GymCategories';
 import { AllGymsTeaser } from './components/AllGymsTeaser';
+import { Anchor } from '../../../tour/Anchor';
+import { useTourScroller } from '../../../tour/useTourScroller';
+import Animated from 'react-native-reanimated';
 
 const SECTION_GAP = 30;
 
@@ -50,10 +53,12 @@ export default function GymsScreen() {
   const lastVisit = VISIT_LOG[0];
   const rank = useMemo(() => getCurrentUserRank(lastVisit.gym.id)?.rank, [lastVisit.gym.id]);
   const blocCount = useMemo(() => getBlocsByGym(lastVisit.gym.id).length, [lastVisit.gym.id]);
+  const scroller = useTourScroller('gyms');
 
   return (
     <ScreenLayout>
-      <ScrollView
+      <Animated.ScrollView
+        {...scroller}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: insets.top + 18, paddingBottom: 120 }}
@@ -68,6 +73,7 @@ export default function GymsScreen() {
         </View>
 
         <View style={{ marginTop: theme.spacing.lg, gap: theme.spacing.lg }}>
+          {/* Repères de la visite (gyms.main, gyms.passport) posés dans les cartes */}
           <GymCoverCard
             gym={lastVisit.gym}
             lastVisit={lastVisit.when.toLowerCase()}
@@ -101,12 +107,16 @@ export default function GymsScreen() {
         <View style={{ marginTop: SECTION_GAP, gap: SECTION_GAP }}>
           <VisitTimeline onPressGym={openGym} />
           <TopGyms onPressGym={openGym} />
-          <FavoriteGyms isLiked={isLiked} onToggleLike={toggleLike} onPressGym={openGym} />
+          <Anchor id="gyms.favs">
+            <FavoriteGyms isLiked={isLiked} onToggleLike={toggleLike} onPressGym={openGym} />
+          </Anchor>
           <GymCategories isLiked={isLiked} onToggleLike={toggleLike} onPressGym={openGym} />
 
-          <AllGymsTeaser onPress={() => navigation.navigate('AllGyms')} />
+          <Anchor id="gyms.all">
+            <AllGymsTeaser onPress={() => navigation.navigate('AllGyms')} />
+          </Anchor>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </ScreenLayout>
   );
 }

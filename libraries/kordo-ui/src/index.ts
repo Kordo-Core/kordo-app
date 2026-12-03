@@ -100,7 +100,10 @@ export type { VideoStoriesProps } from './components/organisms/VideoStories/Vide
 export { Dropdown } from './components/organisms/Dropdown/Dropdown';
 export type { DropdownProps, DropdownItem } from './components/organisms/Dropdown/Dropdown.types';
 export { Panel } from './components/layouts/Panel/Panel';
+export type { PanelScroller } from './components/layouts/Panel/Panel.types';
 export { theme, lightTheme, darkTheme, themes, DISPLAY_SCALE } from './theme';
 export type { KordoTheme, ThemeMode } from './theme';
 export { KordoThemeProvider, useThemeMode } from './providers/KordoThemeProvider';
+export { AnchorProvider, useAnchor } from './providers/AnchorProvider';
+export type { AnchorRegistry } from './providers/AnchorProvider';
 export { getColor, getOnColor, resolveColor } from './utils/getColors';

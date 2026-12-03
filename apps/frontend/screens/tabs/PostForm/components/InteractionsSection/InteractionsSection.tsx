@@ -3,6 +3,7 @@ import { useTheme } from '@emotion/react';
 import { ListRow, SegmentedControl, Text, Toggle } from 'kordo-ui';
 import { InteractionsSectionProps } from './InteractionsSection.types';
 import * as Styled from './InteractionsSection.styles';
+import { Anchor } from '../../../../../tour/Anchor';
 
 const VISIBILITY_ITEMS = [
   { key: 'all', text: 'Tout le monde' },
@@ -37,16 +38,18 @@ export function InteractionsSection(props: InteractionsSectionProps) {
       {(props.onMeetsChange || props.onLikesChange || props.onCommentsChange) && (
         <Styled.Card>
           {props.onMeetsChange && (
-            <ListRow
-              onPress={() => props.onMeetsChange?.(!props.includeMeets)}
-              primaryText={<Text bold>Ajouter les personnes rencontrées</Text>}
-              secondaryText={
-                <Text size="xs" appearance="gray" style={{ lineHeight: 17 }}>
-                  Elles seront identifiées grâce à la fonctionnalité Meet
-                </Text>
-              }
-              right={<Toggle value={!!props.includeMeets} onChange={props.onMeetsChange} />}
-            />
+            <Anchor id="post.meets">
+              <ListRow
+                onPress={() => props.onMeetsChange?.(!props.includeMeets)}
+                primaryText={<Text bold>Ajouter les personnes rencontrées</Text>}
+                secondaryText={
+                  <Text size="xs" appearance="gray" style={{ lineHeight: 17 }}>
+                    Elles seront identifiées grâce à la fonctionnalité Meet
+                  </Text>
+                }
+                right={<Toggle value={!!props.includeMeets} onChange={props.onMeetsChange} />}
+              />
+            </Anchor>
           )}
           {props.onMeetsChange && props.onLikesChange && separator}
           {props.onLikesChange && (

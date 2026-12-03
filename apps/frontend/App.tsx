@@ -36,6 +36,9 @@ import NewConversationScreen from './screens/Messages/NewConversationScreen';
 import TrophiesScreen from './screens/Trophies/TrophiesScreen';
 import BadgeScreen from './screens/Trophies/BadgeScreen';
 import { RelationPivot } from './screens/UserRelations/UserRelationsScreen.types';
+import { navigationRef } from './tour/navigationRef';
+import { TourProvider } from './tour/TourProvider';
+import HelpGuidesScreen from './screens/Settings/HelpGuidesScreen';
 
 export type RootStackParamList = {
   Landing: undefined;
@@ -67,6 +70,7 @@ export type RootStackParamList = {
   NewConversation: undefined;
   Trophies: undefined;
   Badge: { trophyId: string };
+  HelpGuides: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -91,62 +95,66 @@ export default function App() {
         {/* Thème clair par défaut ; l'écran Apparence bascule en sombre via useThemeMode() */}
         <KordoThemeProvider initialMode="light">
           <ToastProvider>
-            <NavigationContainer>
-              <Stack.Navigator
-                screenOptions={{
-                  headerShown: false,
-                  // Push iOS sur les deux plateformes, retour au geste depuis le bord
-                  animation: 'ios_from_right',
-                  gestureEnabled: true,
-                }}
-                // initialRouteName="MainTabs"
-              >
-                <Stack.Screen name="Landing" component={LandingScreen} />
-                <Stack.Screen name="Login" component={LoginScreen} />
-                <Stack.Screen name="LoginForm" component={LoginFormScreen} />
-                <Stack.Screen name="SignUp" component={SignUpScreen} />
-                <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-                <Stack.Screen name="ForgotPasswordSent" component={ForgotPasswordSentScreen} />
-                <Stack.Screen
-                  name="Onboarding"
-                  component={OnboardingScreen}
-                  options={{ gestureEnabled: false }}
-                />
-                <Stack.Screen
-                  name="EditProfile"
-                  component={EditProfileScreen}
-                  options={{ animation: 'slide_from_bottom' }}
-                />
-                <Stack.Screen name="MainTabs" component={MainTabs} />
-                <Stack.Screen name="AllGyms" component={AllGymsScreen} />
-                <Stack.Screen name="Gym" component={GymScreen} />
-                <Stack.Screen name="Notifications" component={NotificationsScreen} />
-                <Stack.Screen name="UserProfile" component={UserProfile} />
-                <Stack.Screen name="UserRelations" component={UserRelationsScreen} />
-                <Stack.Screen name="Settings" component={SettingsScreen} />
-                <Stack.Screen
-                  name="NotificationsSettings"
-                  component={NotificationsSettingsScreen}
-                />
-                <Stack.Screen name="LikedPosts" component={LikedPostsScreen} />
-                <Stack.Screen name="MyComments" component={MyCommentsScreen} />
-                <Stack.Screen name="Mentions" component={MentionsScreen} />
-                <Stack.Screen name="AccountPrivacy" component={AccountPrivacyScreen} />
-                <Stack.Screen name="CloseFriends" component={CloseFriendsScreen} />
-                <Stack.Screen name="BlockedAccounts" component={BlockedAccountsScreen} />
-                <Stack.Screen name="Appearance" component={AppearanceScreen} />
-                <Stack.Screen name="Language" component={LanguageScreen} />
-                <Stack.Screen name="Conversations" component={ConversationsScreen} />
-                <Stack.Screen name="Chat" component={ChatScreen} />
-                <Stack.Screen name="NewConversation" component={NewConversationScreen} />
-                <Stack.Screen name="Trophies" component={TrophiesScreen} />
-                <Stack.Screen
-                  name="Badge"
-                  component={BadgeScreen}
-                  options={{ animation: 'fade_from_bottom' }}
-                />
-              </Stack.Navigator>
-            </NavigationContainer>
+            {/* Visite guidée : posée au-dessus de toute la navigation */}
+            <TourProvider>
+              <NavigationContainer ref={navigationRef}>
+                <Stack.Navigator
+                  screenOptions={{
+                    headerShown: false,
+                    // Push iOS sur les deux plateformes, retour au geste depuis le bord
+                    animation: 'ios_from_right',
+                    gestureEnabled: true,
+                  }}
+                  // initialRouteName="MainTabs"
+                >
+                  <Stack.Screen name="Landing" component={LandingScreen} />
+                  <Stack.Screen name="Login" component={LoginScreen} />
+                  <Stack.Screen name="LoginForm" component={LoginFormScreen} />
+                  <Stack.Screen name="SignUp" component={SignUpScreen} />
+                  <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+                  <Stack.Screen name="ForgotPasswordSent" component={ForgotPasswordSentScreen} />
+                  <Stack.Screen
+                    name="Onboarding"
+                    component={OnboardingScreen}
+                    options={{ gestureEnabled: false }}
+                  />
+                  <Stack.Screen
+                    name="EditProfile"
+                    component={EditProfileScreen}
+                    options={{ animation: 'slide_from_bottom' }}
+                  />
+                  <Stack.Screen name="MainTabs" component={MainTabs} />
+                  <Stack.Screen name="AllGyms" component={AllGymsScreen} />
+                  <Stack.Screen name="Gym" component={GymScreen} />
+                  <Stack.Screen name="Notifications" component={NotificationsScreen} />
+                  <Stack.Screen name="UserProfile" component={UserProfile} />
+                  <Stack.Screen name="UserRelations" component={UserRelationsScreen} />
+                  <Stack.Screen name="Settings" component={SettingsScreen} />
+                  <Stack.Screen
+                    name="NotificationsSettings"
+                    component={NotificationsSettingsScreen}
+                  />
+                  <Stack.Screen name="LikedPosts" component={LikedPostsScreen} />
+                  <Stack.Screen name="MyComments" component={MyCommentsScreen} />
+                  <Stack.Screen name="Mentions" component={MentionsScreen} />
+                  <Stack.Screen name="AccountPrivacy" component={AccountPrivacyScreen} />
+                  <Stack.Screen name="CloseFriends" component={CloseFriendsScreen} />
+                  <Stack.Screen name="BlockedAccounts" component={BlockedAccountsScreen} />
+                  <Stack.Screen name="Appearance" component={AppearanceScreen} />
+                  <Stack.Screen name="Language" component={LanguageScreen} />
+                  <Stack.Screen name="HelpGuides" component={HelpGuidesScreen} />
+                  <Stack.Screen name="Conversations" component={ConversationsScreen} />
+                  <Stack.Screen name="Chat" component={ChatScreen} />
+                  <Stack.Screen name="NewConversation" component={NewConversationScreen} />
+                  <Stack.Screen name="Trophies" component={TrophiesScreen} />
+                  <Stack.Screen
+                    name="Badge"
+                    component={BadgeScreen}
+                    options={{ animation: 'fade_from_bottom' }}
+                  />
+                </Stack.Navigator>
+              </NavigationContainer>
+            </TourProvider>
           </ToastProvider>
         </KordoThemeProvider>
       </SafeAreaProvider>
