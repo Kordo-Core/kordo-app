@@ -164,17 +164,25 @@ export const SlideToConfirm: React.FC<SlideToConfirmProps> = ({
           shimmerStyle,
         ]}
       />
-      {/* Libellés : l'invitation s'efface en glissant, la confirmation apparaît en fondu */}
+      {/* Libellés : l'invitation s'efface en glissant, la confirmation apparaît en fondu.
+          Chacun est centré dans l'espace laissé libre par le curseur : à droite de celui-ci au
+          départ, à sa gauche une fois arrivé au bout. */}
       <Animated.View
         pointerEvents="none"
-        style={[{ alignItems: 'center', paddingLeft: KNOB }, labelStyle]}
+        style={[{ alignItems: 'center', paddingLeft: KNOB + PAD }, labelStyle]}
       >
         {labelText(label, theme.colors.background)}
       </Animated.View>
       <Animated.View
         pointerEvents="none"
         style={[
-          { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingLeft: KNOB },
+          {
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            alignItems: 'center',
+            paddingRight: KNOB + PAD,
+          },
           doneLabelStyle,
         ]}
       >

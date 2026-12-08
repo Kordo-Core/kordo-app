@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, Share, View } from 'react-native';
+import { Image, Pressable, Share, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -27,6 +27,10 @@ import {
 } from 'fake_data';
 import { RootStackParamList } from '../../App';
 import { RelationPivot } from '../UserRelations/UserRelationsScreen.types';
+import { Anchor } from '../../tour/Anchor';
+import { firstSteps } from '../../tour/firstSteps';
+import { useTourScroller } from '../../tour/useTourScroller';
+import Animated from 'react-native-reanimated';
 
 // `pivot` renseigné = la ligne ouvre l'écran des listes du profil sur cet onglet.
 // `tone` : couleur de la pastille d'icône (vert, bleu, orange, rouge, neutre)
@@ -74,10 +78,18 @@ export default function UserProfile() {
     getFollowStatus(params.userId),
   );
 
+  // Liste suivie par la visite guidée : seulement sur mon profil
+  const scroller = useTourScroller(isOwnProfile ? 'profile' : `profile.${params.userId}`);
+
   if (!user) return null;
 
-  const handleToggleFollow = () =>
+  const handleToggleFollow = () => {
+    // Premiers pas : « Suivre 3 grimpeurs »
+    firstSteps.followed(followStatus === 'following' ? -1 : 1);
     setFollowStatus((current) => (current === 'following' ? 'none' : 'following'));
+  };
+  const openStats = () =>
+    navigation.dispatch(CommonActions.navigate({ name: 'MainTabs', params: { screen: 'Stats' } }));
 
   const openRelations = (pivot: RelationPivot) =>
     navigation.navigate('UserRelations', { userId: params.userId, pivot });
@@ -114,7 +126,8 @@ export default function UserProfile() {
 
   return (
     <ScreenLayout>
-      <ScrollView
+      <Animated.ScrollView
+        {...scroller}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 30 }}
         showsVerticalScrollIndicator={false}
@@ -153,76 +166,77 @@ export default function UserProfile() {
             onPressStat={openRelations}
           />
 
-          {/* Résumé de la semaine : carte héro verte */}
-          <LinearGradient
-            colors={theme.colors.hero}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{
-              borderRadius: theme.borderRadius.card,
-              padding: 18,
-              gap: 12,
-            }}
-          >
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
+          {/* Résumé de la semaine : carte héro verte, ouvre les stats sur mon profil */}
+          <Anchor id={isOwnProfile && 'profile.week'}>
+            <Pressable
+              disabled={!isOwnProfile}
+              onPress={openStats}
+              accessibilityLabel="Ton résumé de la semaine"
             >
-              <Text
-                variant="eyebrow"
-                size={11}
-                style={{ color: theme.colors.soft, letterSpacing: 1.6 }}
+              <LinearGradient
+                colors={theme.colors.hero}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{
+                  borderRadius: theme.borderRadius.card,
+                  padding: 18,
+                  gap: 12,
+                }}
               >
-                12 – 18 mai 2025
-              </Text>
-              {isOwnProfile && (
-                <Pressable
-                  onPress={() =>
-                    navigation.dispatch(
-                      CommonActions.navigate({ name: 'MainTabs', params: { screen: 'Stats' } }),
-                    )
-                  }
-                  hitSlop={8}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
                 >
-                  <Text size="xs" extraBold appearance="white">
-                    Voir plus ›
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 20 }}>
-              {WEEK.map((w) => (
-                <View key={w.label}>
-                  {/* Casse normale : « 6h51 » et non « 6H51 » */}
                   <Text
-                    variant="display"
-                    size={38}
-                    appearance="white"
-                    style={{ textTransform: 'none' }}
+                    variant="eyebrow"
+                    size={11}
+                    style={{ color: theme.colors.soft, letterSpacing: 1.6 }}
                   >
-                    {w.value}
+                    12 – 18 mai 2025
                   </Text>
-                  <Text size={11} style={{ color: theme.colors.soft }}>
-                    {w.label}
-                  </Text>
+                  {isOwnProfile && (
+                    <Pressable onPress={openStats} hitSlop={8}>
+                      <Text size="xs" extraBold appearance="white">
+                        Voir plus ›
+                      </Text>
+                    </Pressable>
+                  )}
                 </View>
-              ))}
-              {/* Tendance de la semaine : courbe orange */}
-              <Svg width={80} height={36} viewBox="0 0 80 36" style={{ marginLeft: 'auto' }}>
-                <Path
-                  d={TREND_PATH}
-                  stroke={theme.colors.primary.base}
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                />
-              </Svg>
-            </View>
-          </LinearGradient>
+                <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 20 }}>
+                  {WEEK.map((w) => (
+                    <View key={w.label}>
+                      {/* Casse normale : « 6h51 » et non « 6H51 » */}
+                      <Text
+                        variant="display"
+                        size={38}
+                        appearance="white"
+                        style={{ textTransform: 'none' }}
+                      >
+                        {w.value}
+                      </Text>
+                      <Text size={11} style={{ color: theme.colors.soft }}>
+                        {w.label}
+                      </Text>
+                    </View>
+                  ))}
+                  {/* Tendance de la semaine : courbe orange */}
+                  <Svg width={80} height={36} viewBox="0 0 80 36" style={{ marginLeft: 'auto' }}>
+                    <Path
+                      d={TREND_PATH}
+                      stroke={theme.colors.primary.base}
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                  </Svg>
+                </View>
+              </LinearGradient>
+            </Pressable>
+          </Anchor>
         </View>
 
         <View style={{ gap: 14, marginTop: 14 }}>
@@ -281,7 +295,7 @@ export default function UserProfile() {
             />
           </Section>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       {/* Boutons flottants sur la couverture */}
       <SafeAreaView

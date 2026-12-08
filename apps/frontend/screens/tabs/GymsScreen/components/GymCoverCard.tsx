@@ -2,13 +2,14 @@ import { Image, Pressable, View } from 'react-native';
 import { useTheme } from '@emotion/react';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { AvatarStack, Button, motion, Text } from 'kordo-ui';
+import { AvatarStack, Button, motion, Text, useAnchor } from 'kordo-ui';
 import {
   Gym,
   CROWD_BY_HOUR,
   CROWD_NOW_INDEX,
   FRIENDS_ON_SITE,
 } from '../../../../fake_data/gyms.fake';
+import { Anchor } from '../../../../tour/Anchor';
 
 // Barres d'affluence : les heures passées sont plus marquées, l'heure en cours ressort en orange
 function CrowdBars() {
@@ -60,8 +61,12 @@ export function GymCoverCard({
 }) {
   const theme = useTheme();
   const white = theme.colors.neutral.white;
+  // Repère de la visite guidée posé sur la carte elle-même (hors marges)
+  const anchorRef = useAnchor('gyms.main');
   return (
     <View
+      ref={anchorRef}
+      collapsable={false}
       style={{
         marginHorizontal: 14,
         padding: theme.spacing.lg,
@@ -155,14 +160,16 @@ export function GymCoverCard({
             Classement
           </Text>
         </Pressable>
-        <Button
-          title={`${blocCount} blocs`}
-          appearance="primary"
-          borderRadius="square"
-          style={{ flex: 1 }}
-          containerStyle={{ height: 44 }}
-          onPress={onPressBlocs}
-        />
+        <Anchor id="gyms.blocs" style={{ flex: 1 }}>
+          <Button
+            title={`${blocCount} blocs`}
+            appearance="primary"
+            borderRadius="square"
+            fullWidth
+            containerStyle={{ height: 44 }}
+            onPress={onPressBlocs}
+          />
+        </Anchor>
       </View>
     </View>
   );

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '@emotion/react';
@@ -17,6 +17,8 @@ import {
 import { ScreenHeader } from '../../../components/ScreenHeader/ScreenHeader';
 import { ScreenLayout } from '../../../components/ScreenLayout/ScreenLayout';
 import { RootStackParamList } from '../../../App';
+import { Anchor } from '../../../tour/Anchor';
+import { useTourScroller } from '../../../tour/useTourScroller';
 
 // Progression (design D) : fusion des écrans de stats des propositions A, B et C.
 // Données fictives tant que l'API des statistiques n'existe pas.
@@ -140,6 +142,8 @@ export default function StatsScreen() {
     setSelectedBar(PERIODS[p].values.length - 2);
   };
 
+  const scroller = useTourScroller('stats');
+
   return (
     <ScreenLayout>
       <ScreenHeader gap={12} topGap={12} style={{ paddingHorizontal: 4 }}>
@@ -158,36 +162,41 @@ export default function StatsScreen() {
                 Progression
               </Text>
             </View>
-            <Pressable
-              onPress={() => navigation.navigate('Trophies')}
-              accessibilityLabel="Mes trophées"
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: theme.borderRadius.square,
-                backgroundColor: theme.colors.surface,
-                boxShadow: theme.shadows.sm,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Icon name="TrophyRegular" size="sm" />
-            </Pressable>
+            <Anchor id="stats.trophies">
+              <Pressable
+                onPress={() => navigation.navigate('Trophies')}
+                accessibilityLabel="Mes trophées"
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: theme.borderRadius.square,
+                  backgroundColor: theme.colors.surface,
+                  boxShadow: theme.shadows.sm,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="TrophyRegular" size="sm" />
+              </Pressable>
+            </Anchor>
           </View>
-          <SegmentedControl
-            segments={PERIOD_KEYS.map((p) => ({ text: PERIODS[p].label }))}
-            selectedIndex={PERIOD_KEYS.indexOf(period)}
-            onSelect={(i) => selectPeriod(PERIOD_KEYS[i])}
-            variant="surface"
-            size="md"
-            borderRadius="square"
-            // Pleine largeur : déborde de la marge de 4 px du titre
-            style={{ marginHorizontal: -4 }}
-          />
+          <Anchor id="stats.periods">
+            <SegmentedControl
+              segments={PERIOD_KEYS.map((p) => ({ text: PERIODS[p].label }))}
+              selectedIndex={PERIOD_KEYS.indexOf(period)}
+              onSelect={(i) => selectPeriod(PERIOD_KEYS[i])}
+              variant="surface"
+              size="md"
+              borderRadius="square"
+              // Pleine largeur : déborde de la marge de 4 px du titre
+              style={{ marginHorizontal: -4 }}
+            />
+          </Anchor>
         </View>
       </ScreenHeader>
 
-      <ScrollView
+      <Animated.ScrollView
+        {...scroller}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
@@ -197,57 +206,59 @@ export default function StatsScreen() {
         }}
       >
         {/* Héro : sélecteur de période, total de blocs et histogramme interactif */}
-        <Animated.View entering={FadeInDown.duration(450)}>
-          <LinearGradient
-            colors={theme.colors.hero}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{ borderRadius: theme.borderRadius.lg, padding: 20, gap: 10 }}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              {/* Préfixe en capitales, période telle quelle (« 5 – 11 mai ») */}
-              <Text size={11} extraBold style={{ color: theme.colors.soft, letterSpacing: 1.6 }}>
-                BLOCS VALIDÉS · {data.range}
-              </Text>
-              <View
-                style={{
-                  height: 24,
-                  paddingHorizontal: 9,
-                  borderRadius: 999,
-                  justifyContent: 'center',
-                  backgroundColor: 'rgba(255, 255, 255, 0.15)',
-                }}
-              >
-                <Text size="xs" extraBold appearance="white">
-                  {data.delta}
+        <Anchor id="stats.chart">
+          <Animated.View entering={FadeInDown.duration(450)}>
+            <LinearGradient
+              colors={theme.colors.hero}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ borderRadius: theme.borderRadius.lg, padding: 20, gap: 10 }}
+            >
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                {/* Préfixe en capitales, période telle quelle (« 5 – 11 mai ») */}
+                <Text size={11} extraBold style={{ color: theme.colors.soft, letterSpacing: 1.6 }}>
+                  BLOCS VALIDÉS · {data.range}
                 </Text>
+                <View
+                  style={{
+                    height: 24,
+                    paddingHorizontal: 9,
+                    borderRadius: 999,
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                  }}
+                >
+                  <Text size="xs" extraBold appearance="white">
+                    {data.delta}
+                  </Text>
+                </View>
               </View>
-            </View>
 
-            <Animated.View key={`total-${period}`} entering={FadeIn.duration(300)}>
-              <Text variant="display" size={99} appearance="white">
-                {total}
-              </Text>
-            </Animated.View>
+              <Animated.View key={`total-${period}`} entering={FadeIn.duration(300)}>
+                <Text variant="display" size={99} appearance="white">
+                  {total}
+                </Text>
+              </Animated.View>
 
-            <BarChart
-              key={`chart-${period}`}
-              data={data.values.map((value, i) => ({ value, label: data.labels[i] }))}
-              height={80}
-              minBarHeight={6}
-              fill
-              gap={6}
-              barRadius={4}
-              tone="light"
-              showValue
-              showLabels
-              highlightIndex={barIndex}
-              onSelect={setSelectedBar}
-              unit="blocs"
-              style={{ height: 120 }}
-            />
-          </LinearGradient>
-        </Animated.View>
+              <BarChart
+                key={`chart-${period}`}
+                data={data.values.map((value, i) => ({ value, label: data.labels[i] }))}
+                height={80}
+                minBarHeight={6}
+                fill
+                gap={6}
+                barRadius={4}
+                tone="light"
+                showValue
+                showLabels
+                highlightIndex={barIndex}
+                onSelect={setSelectedBar}
+                unit="blocs"
+                style={{ height: 120 }}
+              />
+            </LinearGradient>
+          </Animated.View>
+        </Anchor>
 
         {/* Grille de chiffres clés */}
         <Animated.View
@@ -331,38 +342,42 @@ export default function StatsScreen() {
         </Animated.View>
 
         {/* Régularité : heatmap 15 semaines, une colonne par semaine */}
-        <Animated.View entering={FadeInDown.delay(220).duration(450)} style={card}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text variant="eyebrow" size={11}>
-              Régularité · {WEEKS} semaines
-            </Text>
-            <Text size="xs" bold appearance="secondary">
-              {dayTip}
-            </Text>
-          </View>
-          <Heatmap
-            values={regularity}
-            selectedIndex={selectedDay}
-            onSelect={setSelectedDay}
-            cellLabel={(i) => `Semaine ${Math.floor(i / 7) + 1}, ${DAYS[i % 7]}`}
-            legend={{ less: 'moins', more: 'plus' }}
-            style={{ marginTop: 4 }}
-          />
-        </Animated.View>
+        <Anchor id="stats.regular">
+          <Animated.View entering={FadeInDown.delay(220).duration(450)} style={card}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text variant="eyebrow" size={11}>
+                Régularité · {WEEKS} semaines
+              </Text>
+              <Text size="xs" bold appearance="secondary">
+                {dayTip}
+              </Text>
+            </View>
+            <Heatmap
+              values={regularity}
+              selectedIndex={selectedDay}
+              onSelect={setSelectedDay}
+              cellLabel={(i) => `Semaine ${Math.floor(i / 7) + 1}, ${DAYS[i % 7]}`}
+              legend={{ less: 'moins', more: 'plus' }}
+              style={{ marginTop: 4 }}
+            />
+          </Animated.View>
+        </Anchor>
 
         {/* Pyramide de niveaux */}
-        <Animated.View entering={FadeInDown.delay(280).duration(450)} style={card}>
-          <Text variant="eyebrow" size={11}>
-            Pyramide de niveaux
-          </Text>
-          <LevelPyramid
-            levels={PYRAMID.map((p) => ({
-              label: p.grade,
-              count: p.count,
-              color: pyramidColor[p.tone],
-            }))}
-          />
-        </Animated.View>
+        <Anchor id="stats.pyramid">
+          <Animated.View entering={FadeInDown.delay(280).duration(450)} style={card}>
+            <Text variant="eyebrow" size={11}>
+              Pyramide de niveaux
+            </Text>
+            <LevelPyramid
+              levels={PYRAMID.map((p) => ({
+                label: p.grade,
+                count: p.count,
+                color: pyramidColor[p.tone],
+              }))}
+            />
+          </Animated.View>
+        </Anchor>
 
         {/* Salles les plus visitées, repliable (maquette : pastille d'icône, titre 15 px, barres) */}
         <Animated.View
@@ -423,7 +438,7 @@ export default function StatsScreen() {
             </View>
           )}
         </Animated.View>
-      </ScrollView>
+      </Animated.ScrollView>
     </ScreenLayout>
   );
 }

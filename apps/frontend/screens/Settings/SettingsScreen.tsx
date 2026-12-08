@@ -255,6 +255,18 @@ export default function SettingsScreen() {
         </SettingsGroup>
 
         <SettingsGroup title="À propos">
+          <Pressable onPress={() => navigation.navigate('HelpGuides')}>
+            <ListRow
+              left={<SettingIcon name="info" />}
+              primaryText={
+                <Text appearance="black" style={{ fontFamily: theme.fonts.semiBold }}>
+                  Aide &amp; guides
+                </Text>
+              }
+              right={chevron}
+            />
+          </Pressable>
+
           <Pressable onPress={() => {}}>
             <ListRow
               left={<SettingIcon name="info" tone="neutral" />}

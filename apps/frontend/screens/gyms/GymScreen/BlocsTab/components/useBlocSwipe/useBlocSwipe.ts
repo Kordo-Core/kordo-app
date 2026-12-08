@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Gesture } from 'react-native-gesture-handler';
 import { runOnJS, useSharedValue, withTiming, SharedValue } from 'react-native-reanimated';
 import { RowStatus } from '../../utils/BlocRow.types';
@@ -24,7 +24,12 @@ export function useBlocSwipe({
   screenWidth,
   onSelect,
   onStatusChange,
+  locked = false,
 }: UseBlocSwipeParams): UseBlocSwipeReturn {
+  const lockedSV = useSharedValue(locked);
+  useEffect(() => {
+    lockedSV.value = locked;
+  }, [locked, lockedSV]);
   const [statuses, setStatuses] = useState<Record<string, RowStatus>>(() =>
     Object.fromEntries(Array.from(initialValidated, (id) => [id, 'validated' as RowStatus])),
   );
@@ -131,6 +136,7 @@ export function useBlocSwipe({
         .failOffsetY([-12, 12])
         // À l'activation : on prend la main sur la ligne, départ depuis sa position de repos
         .onStart((e) => {
+          if (lockedSV.value) return;
           startX.value = e.translationX;
           const from = restOffsets.value[id] ?? 0;
           baseX.value = from;
@@ -153,6 +159,10 @@ export function useBlocSwipe({
           runOnJS(release)(id, x, kind, dir);
         });
       const tap = Gesture.Tap().onEnd((e) => {
+        if (lockedSV.value) {
+          runOnJS(onSelect)(id);
+          return;
+        }
         const off = restOffsets.value[id] ?? 0;
         // Ligne ouverte → valide/annule ; ligne fermée → la case bascule, le reste ouvre le bloc
         if (off > 0) runOnJS(commitFromTap)(id, 1);
@@ -171,6 +181,7 @@ export function useBlocSwipe({
       activeId,
       activeDragX,
       restOffsets,
+      lockedSV,
       startX,
       baseX,
       release,

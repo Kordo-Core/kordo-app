@@ -4,7 +4,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '@emotion/react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { IconButton, Panel, SegmentedControl, Text, VideoStories } from 'kordo-ui';
+import { IconButton, Panel, PanelScroller, SegmentedControl, Text, VideoStories } from 'kordo-ui';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { ScreenLayout } from '../../../components/ScreenLayout/ScreenLayout';
 import { RankingTab } from './RankingTab/RankingTab';
@@ -12,6 +12,8 @@ import { BlocsTab } from './BlocsTab/BlocsTab';
 import { RootStackParamList } from '../../../App';
 import { BlocDetail, GYMS, getBlocsByGym, getBlocDetailById } from '../../../fake_data';
 import { BlocDetailSheet } from './components/BlocDetailSheet/BlocDetailSheet';
+import { Anchor } from '../../../tour/Anchor';
+import { useTour } from '../../../tour/TourProvider';
 
 const TAB_FADE = 220; // durée du fondu entre Classement et Les blocs
 
@@ -86,8 +88,23 @@ export default function GymScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.blocId]);
 
-  // En-tête commun : seul le titre change d'un onglet à l'autre
-  const pageHeader = (title: string) => (
+  const tour = useTour();
+  // Fiche du bloc plus haute que l'écran : la visite la fait glisser pour montrer les méthodes
+  const sheetScroll = React.useRef<PanelScroller | null>(null);
+  const { registerScroller } = tour;
+  React.useEffect(() => {
+    registerScroller('bloc', {
+      getY: () => sheetScroll.current?.getY() ?? 0,
+      getMax: () => sheetScroll.current?.getMax() ?? 0,
+      scrollTo: (y) => sheetScroll.current?.scrollTo(y),
+      animateTo: (y, duration) => sheetScroll.current?.animateTo(y, duration) ?? Promise.resolve(),
+    });
+    return () => registerScroller('bloc', null);
+  }, [registerScroller]);
+
+  // En-tête commun : seul le titre change d'un onglet à l'autre. Le repère de la visite n'est
+  // posé que sur l'en-tête de l'onglet des blocs (les deux en-têtes se superposent).
+  const pageHeader = (title: string, anchor?: string) => (
     // Maquette : bouton retour + surtitre, puis le titre pleine largeur, puis les onglets
     <View
       style={{
@@ -111,16 +128,18 @@ export default function GymScreen() {
         {title}
       </Text>
       <View style={{ flexDirection: 'row' }}>
-        <SegmentedControl
-          segments={segments}
-          selectedIndex={tab}
-          onSelect={selectTab}
-          variant="surface"
-          size="md"
-          borderRadius="square"
-          extraBoldLabels
-          style={{ borderRadius: 7 }}
-        />
+        <Anchor id={anchor} style={{ flexGrow: 1 }}>
+          <SegmentedControl
+            segments={segments}
+            selectedIndex={tab}
+            onSelect={selectTab}
+            variant="surface"
+            size="md"
+            borderRadius="square"
+            extraBoldLabels
+            style={{ borderRadius: 7 }}
+          />
+        </Anchor>
       </View>
     </View>
   );
@@ -147,8 +166,11 @@ export default function GymScreen() {
         >
           <BlocsTab
             gymId={params.gymId}
-            header={pageHeader(segments[1].text)}
-            onBoulderSelected={(bloc) => setSelectedBoulder(bloc)}
+            header={pageHeader(segments[1].text, 'gym.tabs')}
+            onBoulderSelected={(bloc) => {
+              setSelectedBoulder(bloc);
+              tour.emit('bloc-open');
+            }}
           />
         </Animated.View>
       )}
@@ -156,6 +178,7 @@ export default function GymScreen() {
       <Panel
         tone="background"
         isOpen={isOpen}
+        scrollerRef={sheetScroll}
         onClose={() => {
           setIsOpen(false);
           setTimeout(() => setSelectedBoulder(null), 300);

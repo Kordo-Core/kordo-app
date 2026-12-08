@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  FlatList,
   Image,
   LayoutChangeEvent,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
   Pressable,
   ScrollView,
   useWindowDimensions,
@@ -46,6 +43,11 @@ import {
 } from 'fake_data';
 import { RootStackParamList } from '../../../App';
 import type { MainTabsParamList } from '../../MainTabs';
+import { Anchor } from '../../../tour/Anchor';
+import { FirstStepsCard } from '../../../tour/FirstStepsCard';
+import { firstSteps } from '../../../tour/firstSteps';
+import { useTour } from '../../../tour/TourProvider';
+import { useTourScroller } from '../../../tour/useTourScroller';
 
 // Résumé de la semaine affiché dans la carte héro. Données fictives tant que l'API des
 // statistiques n'existe pas : blocs par jour du lundi au dimanche.
@@ -180,13 +182,21 @@ function StoryAvatar({ uri, live }: { uri?: string; live?: boolean }) {
   );
 }
 
+const LIST_STYLE = { flex: 1 };
+const keyExtractor = (item: HomeFeedEntry) => item.data.id;
+
 const formatToday = () =>
   new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export default function HomeScreen() {
   const theme = useTheme();
   // Redessine l'accueil au retour sur l'onglet (prénom modifié dans « Modifier le profil »)
-  useIsFocused();
+  const focused = useIsFocused();
+  const tour = useTour();
+  // Première arrivée sur l'accueil : la visite guidée se propose
+  useEffect(() => {
+    if (focused && !tour.active && firstSteps.consumeIntro()) tour.showIntro();
+  }, [focused, tour]);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   // Même navigateur vu comme onglets : la carte héro ouvre l'onglet Stats
   const tabs = useNavigation<BottomTabNavigationProp<MainTabsParamList>>();
@@ -209,131 +219,221 @@ export default function HomeScreen() {
   // Position de scroll passée au header "smart" + hauteur du header pour décaler le contenu
   const [scrollY, setScrollY] = useState(0);
   const [headerHeight, setHeaderHeight] = useState(0);
+  const scroller = useTourScroller('home', (e) => setScrollY(e.nativeEvent.contentOffset.y));
+  // Repère de la visite : la première séance du fil avec des rencontres
+  const activityAnchor = useMemo(() => {
+    // Parmi les premiers éléments : déjà rendus par la liste, donc mesurables
+    const acts = homeFeed.slice(0, 6).filter((e) => e.kind === 'activity');
+    const withMeets = acts.find(
+      (e) => e.kind === 'activity' && e.data.meets.some((u) => u.id !== CURRENT_USER.id),
+    );
+    return (withMeets ?? acts[0])?.data.id;
+  }, [homeFeed]);
   const { width: screenWidth } = useWindowDimensions();
   const narrow = screenWidth < 375;
   const maxDay = Math.max(...WEEK_BLOCS);
 
-  const openProfile = (userId: string) => navigation.navigate('UserProfile', { userId });
+  const openProfile = useCallback(
+    (userId: string) => navigation.navigate('UserProfile', { userId }),
+    [navigation],
+  );
   // Les boutons de l'en-tête d'accueil sont un peu plus grands et plus détachés que ceux des sous-pages
   const headerButtonStyle = { borderRadius: 7, boxShadow: theme.shadows.md };
 
-  const listHeader = (
-    <View style={{ gap: theme.spacing.lg + 2, marginBottom: theme.spacing.xs }}>
-      {/* Stories : grimpeurs en séance, anneau vert + pastille NOW */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: theme.spacing.lg + 2, gap: 14 }}
-      >
-        <Pressable
-          onPress={() => openProfile(CURRENT_USER.id)}
-          style={{ alignItems: 'center', gap: 6, width: STORY_SIZE }}
-        >
-          <StoryAvatar uri={CURRENT_USER.avatarUrl} />
-          <Text size="xs" bold>
-            Toi
-          </Text>
-        </Pressable>
-        {liveUsers.map((n, i) => (
-          <Animated.View key={n.id} entering={ZoomIn.delay(80 * i).springify()}>
+  // L'en-tête de liste et les cellules sont mémorisés : le défilement (qui met à jour scrollY
+  // pour l'en-tête intelligent) ne redessine alors plus tout le fil à chaque image.
+  const listHeader = useMemo(
+    () => (
+      <View style={{ gap: theme.spacing.lg + 2, marginBottom: theme.spacing.xs }}>
+        {/* Premiers pas : 5 actions pour lancer la saison (masquable) */}
+        <FirstStepsCard />
+
+        {/* Stories : grimpeurs en séance, anneau vert + pastille NOW */}
+        <Anchor id="home.live">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ paddingHorizontal: theme.spacing.lg + 2, gap: 14 }}
+          >
             <Pressable
-              onPress={() => openProfile(n.user.id)}
+              onPress={() => openProfile(CURRENT_USER.id)}
               style={{ alignItems: 'center', gap: 6, width: STORY_SIZE }}
             >
-              <StoryAvatar uri={n.user.avatarUrl} live />
-              <Text size="xs" bold numberOfLines={1}>
-                {n.user.firstName ?? n.user.username}
+              <StoryAvatar uri={CURRENT_USER.avatarUrl} />
+              <Text size="xs" bold>
+                Toi
               </Text>
             </Pressable>
-          </Animated.View>
-        ))}
-      </ScrollView>
+            {liveUsers.map((n, i) => (
+              <Animated.View key={n.id} entering={ZoomIn.delay(80 * i).springify()}>
+                <Pressable
+                  onPress={() => openProfile(n.user.id)}
+                  style={{ alignItems: 'center', gap: 6, width: STORY_SIZE }}
+                >
+                  <StoryAvatar uri={n.user.avatarUrl} live />
+                  <Text size="xs" bold numberOfLines={1}>
+                    {n.user.firstName ?? n.user.username}
+                  </Text>
+                </Pressable>
+              </Animated.View>
+            ))}
+          </ScrollView>
+        </Anchor>
 
-      {/* Carte héro : résumé de la semaine, ouvre la progression */}
-      <Animated.View entering={FadeInDown.delay(120).duration(500)}>
-        <Pressable onPress={() => tabs.navigate('Stats')}>
-          <LinearGradient
-            colors={theme.colors.hero}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{
-              marginHorizontal: theme.spacing.lg,
-              borderRadius: theme.borderRadius.lg,
-              padding: theme.spacing.xl,
-              gap: 14,
-              boxShadow: `0px 16px 32px ${theme.mode === 'dark' ? 'rgba(0, 163, 111, 0.25)' : 'rgba(0, 132, 90, 0.25)'}`,
-            }}
-          >
-            <View
+        {/* Carte héro : résumé de la semaine, ouvre la progression */}
+        <Animated.View entering={FadeInDown.delay(120).duration(500)}>
+          <Pressable onPress={() => tabs.navigate('Stats')}>
+            <LinearGradient
+              colors={theme.colors.hero}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
               style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <Text variant="eyebrow" size={11} style={{ color: theme.colors.soft }}>
-                Ton résumé · cette semaine
-              </Text>
-              <View style={TREND_PILL}>
-                <Text size="xs" extraBold appearance="white">
-                  +12 %
-                </Text>
-              </View>
-            </View>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-end',
-                justifyContent: 'space-between',
+                marginHorizontal: theme.spacing.lg,
+                borderRadius: theme.borderRadius.lg,
+                padding: theme.spacing.xl,
+                gap: 14,
+                boxShadow: `0px 16px 32px ${theme.mode === 'dark' ? 'rgba(0, 163, 111, 0.25)' : 'rgba(0, 132, 90, 0.25)'}`,
               }}
             >
               <View
                 style={{
                   flexDirection: 'row',
-                  gap: narrow ? theme.spacing.md : 20,
-                  flexShrink: 1,
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
                 }}
               >
-                {WEEK_SUMMARY.map((s) => (
-                  <View key={s.label}>
-                    {/* Chiffres en casse normale : « 8h54 » et non « 8H54 » */}
-                    <Text
-                      variant="display"
-                      size={narrow ? 35 : 47}
-                      appearance="white"
-                      style={{ textTransform: 'none' }}
-                    >
-                      {s.value}
-                    </Text>
-                    <Text
-                      size="xs"
-                      style={{
-                        color: theme.colors.soft,
-                        marginTop: 4,
-                        fontFamily: theme.fonts.semiBold,
-                      }}
-                    >
-                      {s.label}
-                    </Text>
-                  </View>
-                ))}
+                <Text variant="eyebrow" size={11} style={{ color: theme.colors.soft }}>
+                  Ton résumé · cette semaine
+                </Text>
+                <View style={TREND_PILL}>
+                  <Text size="xs" extraBold appearance="white">
+                    +12 %
+                  </Text>
+                </View>
               </View>
-              <BarChart
-                data={WEEK_BLOCS.map((value) => ({ value }))}
-                height={48}
-                barWidth={narrow ? 5 : 7}
-                tone="light"
-                delay={300}
-                highlightIndex={WEEK_BLOCS.indexOf(maxDay)}
-                colors={{ bar: 'rgba(255,255,255,0.5)', empty: 'rgba(255,255,255,0.5)' }}
-                unit="blocs"
-                style={{ height: 48 }}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'flex-end',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    gap: narrow ? theme.spacing.md : 20,
+                    flexShrink: 1,
+                  }}
+                >
+                  {WEEK_SUMMARY.map((s) => (
+                    <View key={s.label}>
+                      {/* Chiffres en casse normale : « 8h54 » et non « 8H54 » */}
+                      <Text
+                        variant="display"
+                        size={narrow ? 35 : 47}
+                        appearance="white"
+                        style={{ textTransform: 'none' }}
+                      >
+                        {s.value}
+                      </Text>
+                      <Text
+                        size="xs"
+                        style={{
+                          color: theme.colors.soft,
+                          marginTop: 4,
+                          fontFamily: theme.fonts.semiBold,
+                        }}
+                      >
+                        {s.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                <BarChart
+                  data={WEEK_BLOCS.map((value) => ({ value }))}
+                  height={48}
+                  barWidth={narrow ? 5 : 7}
+                  tone="light"
+                  delay={300}
+                  highlightIndex={WEEK_BLOCS.indexOf(maxDay)}
+                  colors={{ bar: 'rgba(255,255,255,0.5)', empty: 'rgba(255,255,255,0.5)' }}
+                  unit="blocs"
+                  style={{ height: 48 }}
+                />
+              </View>
+            </LinearGradient>
+          </Pressable>
+        </Animated.View>
+      </View>
+    ),
+    [theme, liveUsers, narrow, maxDay, tabs, openProfile],
+  );
+
+  const renderEntry = useCallback(
+    (item: HomeFeedEntry) => {
+      switch (item.kind) {
+        case 'now':
+          return (
+            <Now
+              now={item.data}
+              onPressUser={(user) => openProfile(user.id)}
+              onPressGym={(gym) => navigation.navigate('Gym', { gymId: gym.id })}
+            />
+          );
+        case 'activity':
+          return (
+            <Activity
+              activity={item.data}
+              currentUser={CURRENT_USER}
+              onPressUser={(user) => openProfile(user.id)}
+              anchorId={item.data.id === activityAnchor ? 'home.activity' : undefined}
+              onPressBloc={(bloc) =>
+                navigation.navigate('Gym', { gymId: item.data.gym.id, blocId: bloc.id })
+              }
+            />
+          );
+        case 'publication':
+          return (
+            <Publication
+              publication={item.data}
+              currentUser={CURRENT_USER}
+              onPressUser={(user) => openProfile(user.id)}
+            />
+          );
+        case 'meetSuggestions':
+          return (
+            <Anchor id="home.sugg">
+              <MeetSuggestions
+                suggestions={item.data.suggestions}
+                onPressUser={(user) => openProfile(user.id)}
               />
-            </View>
-          </LinearGradient>
-        </Pressable>
-      </Animated.View>
-    </View>
+            </Anchor>
+          );
+        case 'text':
+          return (
+            <TextPost
+              textPost={item.data}
+              currentUser={CURRENT_USER}
+              onPressUser={(user) => openProfile(user.id)}
+            />
+          );
+      }
+    },
+    [navigation, openProfile, activityAnchor],
+  );
+  // Props stables : la liste (composant « pur ») n'est plus recalculée à chaque image de
+  // défilement, seul l'en-tête intelligent suit scrollY
+  const contentStyle = useMemo(
+    () => ({
+      paddingTop: headerHeight + theme.spacing.sm,
+      gap: theme.spacing.lg + 2,
+      paddingBottom: 120,
+    }),
+    [headerHeight, theme],
+  );
+  const renderItem = useCallback(
+    ({ item }: { item: HomeFeedEntry }) => renderEntry(item),
+    [renderEntry],
   );
 
   return (
@@ -358,28 +458,37 @@ export default function HomeScreen() {
             }}
           >
             {/* Notifications : point orange pulsant (du nouveau, sans compter) ; messages : compteur */}
-            <IconButton
-              icon="AlertRegular"
-              size={HEADER_BUTTON}
-              accessibilityLabel={`Notifications, ${unreadNotifications} non lues`}
-              dot={unreadNotifications > 0}
-              onPress={() => navigation.navigate('Notifications')}
-              style={headerButtonStyle}
-            />
-            <IconButton
-              icon="ChatRegular"
-              size={HEADER_BUTTON}
-              accessibilityLabel={`Messages, ${unreadMessages} non lus`}
-              badge={unreadMessages > 0 ? unreadMessages : undefined}
-              onPress={() => navigation.navigate('Conversations')}
-              style={headerButtonStyle}
-            />
-            <Pressable onPress={() => openProfile(CURRENT_USER.id)} accessibilityLabel="Mon profil">
-              <Image
-                source={{ uri: CURRENT_USER.avatarUrl }}
-                style={{ width: HEADER_BUTTON, height: HEADER_BUTTON, borderRadius: 7 }}
+            <Anchor id="home.notifs">
+              <IconButton
+                icon="AlertRegular"
+                size={HEADER_BUTTON}
+                accessibilityLabel={`Notifications, ${unreadNotifications} non lues`}
+                dot={unreadNotifications > 0}
+                onPress={() => navigation.navigate('Notifications')}
+                style={headerButtonStyle}
               />
-            </Pressable>
+            </Anchor>
+            <Anchor id="home.messages">
+              <IconButton
+                icon="ChatRegular"
+                size={HEADER_BUTTON}
+                accessibilityLabel={`Messages, ${unreadMessages} non lus`}
+                badge={unreadMessages > 0 ? unreadMessages : undefined}
+                onPress={() => navigation.navigate('Conversations')}
+                style={headerButtonStyle}
+              />
+            </Anchor>
+            <Anchor id="home.profile">
+              <Pressable
+                onPress={() => openProfile(CURRENT_USER.id)}
+                accessibilityLabel="Mon profil"
+              >
+                <Image
+                  source={{ uri: CURRENT_USER.avatarUrl }}
+                  style={{ width: HEADER_BUTTON, height: HEADER_BUTTON, borderRadius: 7 }}
+                />
+              </Pressable>
+            </Anchor>
           </View>
         }
       >
@@ -393,67 +502,15 @@ export default function HomeScreen() {
         </View>
       </Header>
 
-      <FlatList
-        style={{ flex: 1 }}
+      <Animated.FlatList
+        style={LIST_STYLE}
         showsVerticalScrollIndicator={false}
         data={homeFeed}
-        keyExtractor={(item) => item.data.id}
-        scrollEventThrottle={16}
-        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) =>
-          setScrollY(e.nativeEvent.contentOffset.y)
-        }
+        keyExtractor={keyExtractor}
+        {...scroller}
         ListHeaderComponent={listHeader}
-        contentContainerStyle={{
-          paddingTop: headerHeight + theme.spacing.sm,
-          gap: theme.spacing.lg + 2,
-          paddingBottom: 120,
-        }}
-        renderItem={({ item }: { item: HomeFeedEntry }) => {
-          switch (item.kind) {
-            case 'now':
-              return (
-                <Now
-                  now={item.data}
-                  onPressUser={(user) => openProfile(user.id)}
-                  onPressGym={(gym) => navigation.navigate('Gym', { gymId: gym.id })}
-                />
-              );
-            case 'activity':
-              return (
-                <Activity
-                  activity={item.data}
-                  currentUser={CURRENT_USER}
-                  onPressUser={(user) => openProfile(user.id)}
-                  onPressBloc={(bloc) =>
-                    navigation.navigate('Gym', { gymId: item.data.gym.id, blocId: bloc.id })
-                  }
-                />
-              );
-            case 'publication':
-              return (
-                <Publication
-                  publication={item.data}
-                  currentUser={CURRENT_USER}
-                  onPressUser={(user) => openProfile(user.id)}
-                />
-              );
-            case 'meetSuggestions':
-              return (
-                <MeetSuggestions
-                  suggestions={item.data.suggestions}
-                  onPressUser={(user) => openProfile(user.id)}
-                />
-              );
-            case 'text':
-              return (
-                <TextPost
-                  textPost={item.data}
-                  currentUser={CURRENT_USER}
-                  onPressUser={(user) => openProfile(user.id)}
-                />
-              );
-          }
-        }}
+        contentContainerStyle={contentStyle}
+        renderItem={renderItem}
       />
     </ScreenLayout>
   );

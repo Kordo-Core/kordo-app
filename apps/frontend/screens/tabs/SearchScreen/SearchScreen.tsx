@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme } from '@emotion/react';
@@ -17,6 +17,9 @@ import {
   isFollowedByCurrentUser,
   searchAll,
 } from '../../../fake_data';
+import { Anchor } from '../../../tour/Anchor';
+import { firstSteps } from '../../../tour/firstSteps';
+import { useTourScroller } from '../../../tour/useTourScroller';
 
 // Paliers de cotation : grades 1 à 30 par tranches de 5, une couleur par tranche
 const TIER_COLORS = ['yellow', 'green', 'blue', 'red', 'black', 'purple'] as const;
@@ -35,7 +38,12 @@ export default function SearchScreen() {
   const [following, setFollowing] = useState<Record<string, boolean>>({});
 
   const isFollowing = (id: string) => following[id] ?? isFollowedByCurrentUser(id);
-  const toggleFollow = (id: string) => setFollowing((f) => ({ ...f, [id]: !isFollowing(id) }));
+  const toggleFollow = (id: string) => {
+    // Premiers pas : « Suivre 3 grimpeurs »
+    firstSteps.followed(isFollowing(id) ? -1 : 1);
+    setFollowing((f) => ({ ...f, [id]: !isFollowing(id) }));
+  };
+  const scroller = useTourScroller('search');
 
   const results = searchAll(query);
   const searching = query.trim().length > 0;
@@ -162,11 +170,13 @@ export default function SearchScreen() {
   return (
     <ScreenLayout>
       <ScreenHeader title="Recherche" eyebrow="Explorer">
-        <SearchToolbar
-          value={query}
-          onChange={setQuery}
-          placeholder="Grimpeurs, salles, blocs..."
-        />
+        <Anchor id="search.bar">
+          <SearchToolbar
+            value={query}
+            onChange={setQuery}
+            placeholder="Grimpeurs, salles, blocs..."
+          />
+        </Anchor>
         {searching && total > 0 && (
           <View style={{ marginTop: 10 }}>
             <SegmentedControl
@@ -181,14 +191,15 @@ export default function SearchScreen() {
         )}
       </ScreenHeader>
 
-      <ScrollView
+      <Animated.ScrollView
+        {...scroller}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 120, gap: 10 }}
       >
         {!searching ? (
           <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 10 }}>
             {recent.length > 0 && (
-              <>
+              <Anchor id="search.recent" style={{ gap: 10 }}>
                 <View
                   style={{
                     flexDirection: 'row',
@@ -232,12 +243,14 @@ export default function SearchScreen() {
                     </Pressable>
                   ))}
                 </View>
-              </>
+              </Anchor>
             )}
             {sectionTitle('Grimpeurs à découvrir')}
             {climberRows(getClimbersToDiscover())}
-            {sectionTitle('Salles près de toi')}
-            {gymRows(getGymsNearby())}
+            <Anchor id="search.near" style={{ gap: 10 }}>
+              {sectionTitle('Salles près de toi')}
+              {gymRows(getGymsNearby())}
+            </Anchor>
           </Animated.View>
         ) : total === 0 ? (
           <EmptyState
@@ -274,7 +287,7 @@ export default function SearchScreen() {
               )}
           </View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
     </ScreenLayout>
   );
 }

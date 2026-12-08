@@ -15,6 +15,7 @@ import {
   searchGyms,
 } from '../../fake_data';
 import * as Styled from '../LoginFormScreen/LoginFormScreen.styles';
+import { firstSteps } from '../../tour/firstSteps';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
@@ -34,7 +35,11 @@ export default function OnboardingScreen({ navigation }: Props) {
   const gymName = searchGyms('').find((g) => g.gym.id === gymId)?.gym.name ?? 'ta salle';
   const climbers = getSuggestedClimbers(gymName);
 
-  const finish = () => navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+  // Fin de l'inscription : l'accueil proposera la visite guidée
+  const finish = () => {
+    firstSteps.requestIntro();
+    navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
+  };
   const next = () => (step < STEPS ? setStep(step + 1) : finish());
 
   const toggleFollow = (id: string) =>

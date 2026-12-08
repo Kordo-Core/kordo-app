@@ -16,6 +16,7 @@ import Animated, {
 import { useTheme } from '@emotion/react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { motion } from '../../../animations/motion';
+import { useAnchor } from '../../../providers/AnchorProvider';
 
 // Barre pleine largeur : les onglets se partagent toute la largeur, comme dans la maquette.
 const PADDING_HORIZONTAL = 0;
@@ -56,6 +57,9 @@ function NavTabButton({
 }: NavTabButtonProps) {
   const theme = useTheme();
   const scale = useSharedValue(1);
+  // Repère « nav.<onglet> » : la visite guidée entoure le bouton de l'onglet (pastille de
+  // l'icône), pas toute la hauteur de la barre
+  const anchorRef = useAnchor(`nav.${tab.key}`);
 
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
@@ -89,7 +93,7 @@ function NavTabButton({
       accessibilityRole="tab"
       accessibilityState={{ selected: isActive }}
     >
-      <Animated.View style={pressStyle}>
+      <Animated.View ref={anchorRef} collapsable={false} style={pressStyle}>
         {tab.accent ? (
           <Styled.AccentPill>{renderIcon(tab, theme.colors.navBarAccentIcon)}</Styled.AccentPill>
         ) : (

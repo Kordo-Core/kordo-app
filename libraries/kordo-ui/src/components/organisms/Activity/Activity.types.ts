@@ -11,4 +11,9 @@ export interface ActivityProps {
   /** Clic sur l'utilisateur (header / auteur d'un commentaire) */
   onPressUser?: (user: UserPublic) => void;
   style?: StyleProp<ViewStyle>;
+  /**
+   * Expose la carte et ses parties comme repères (`<id>`, `<id>.like`, `<id>.comments`,
+   * `<id>.meets`) pour la visite guidée. À ne donner qu'à une seule carte à la fois.
+   */
+  anchorId?: string;
 }

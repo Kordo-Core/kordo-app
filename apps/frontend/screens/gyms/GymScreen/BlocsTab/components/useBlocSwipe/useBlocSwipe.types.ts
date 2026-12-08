@@ -7,6 +7,8 @@ export type UseBlocSwipeParams = {
   screenWidth: number;
   onSelect: (id: string) => void; // tap sur une ligne fermée → sélection du bloc (par id)
   onStatusChange?: (id: string, status: RowStatus) => void;
+  /** Visite guidée : ni glissé ni case de validation, un toucher ouvre seulement le bloc */
+  locked?: boolean;
 };
 
 export type UseBlocSwipeReturn = {

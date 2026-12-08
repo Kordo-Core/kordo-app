@@ -7,6 +7,7 @@ import { ActivityFormProps } from './ActivityForm.types';
 import { InteractionsSection } from '../InteractionsSection/InteractionsSection';
 import { MediaSlider } from '../MediaSlider/MediaSlider';
 import * as Styled from './ActivityForm.styles';
+import { Anchor } from '../../../../../tour/Anchor';
 
 const DISCIPLINE_ITEMS = [
   { key: 'bloc', short: 'Bloc' },
@@ -138,54 +139,58 @@ export function ActivityForm(props: ActivityFormProps) {
       </Section>
 
       <Section title="Statistiques">
-        <Dropdown
-          items={props.gymItems}
-          label="Salle"
-          placeholder="Sélectionner la salle…"
-          icon={{ name: 'LocationRegular' }}
-          value={props.gymId}
-          onChange={props.onGymChange}
-        />
-        <Styled.BlocsWrapper>
-          <Styled.Counter>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="eyebrow" size={11}>
-                Blocs validés
-              </Text>
-              <Text variant="display" size={76}>
-                {props.blocCount}
-              </Text>
-              <Text size="xs" appearance="gray">
-                {props.selectedBlocs.length
-                  ? `dont ${props.selectedBlocs.length} cochés ci-dessous`
-                  : 'aucun bloc coché'}
-              </Text>
-            </View>
-            {/* Le compteur ne descend pas sous le nombre de blocs cochés */}
-            <Stepper
-              value={props.blocCount}
-              onChange={props.onBlocCountChange}
-              min={props.selectedBlocs.length}
-              decrementLabel="Retirer un bloc"
-              incrementLabel="Ajouter un bloc"
-            />
-          </Styled.Counter>
-          <Text size="xs" appearance="gray" style={{ lineHeight: 17 }}>
-            Choisis la salle puis les blocs réussis pendant la séance. Tu peux compter en plus ceux
-            qui ne sont pas dans la liste.
-          </Text>
+        <Anchor id="post.gym">
           <Dropdown
-            mode="multi"
-            items={props.blocItems}
-            label="Blocs validés"
-            placeholder="Aucun bloc coché"
-            value={props.selectedBlocs}
-            onChange={props.onBlocsChange}
+            items={props.gymItems}
+            label="Salle"
+            placeholder="Sélectionner la salle…"
+            icon={{ name: 'LocationRegular' }}
+            value={props.gymId}
+            onChange={props.onGymChange}
           />
-          <Text size="xs" appearance="gray">
-            Les blocs que vous sélectionnerez seront automatiquement validés comme réussis
-          </Text>
-        </Styled.BlocsWrapper>
+        </Anchor>
+        <Anchor id="post.blocs">
+          <Styled.BlocsWrapper>
+            <Styled.Counter>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="eyebrow" size={11}>
+                  Blocs validés
+                </Text>
+                <Text variant="display" size={76}>
+                  {props.blocCount}
+                </Text>
+                <Text size="xs" appearance="gray">
+                  {props.selectedBlocs.length
+                    ? `dont ${props.selectedBlocs.length} cochés ci-dessous`
+                    : 'aucun bloc coché'}
+                </Text>
+              </View>
+              {/* Le compteur ne descend pas sous le nombre de blocs cochés */}
+              <Stepper
+                value={props.blocCount}
+                onChange={props.onBlocCountChange}
+                min={props.selectedBlocs.length}
+                decrementLabel="Retirer un bloc"
+                incrementLabel="Ajouter un bloc"
+              />
+            </Styled.Counter>
+            <Text size="xs" appearance="gray" style={{ lineHeight: 17 }}>
+              Choisis la salle puis les blocs réussis pendant la séance. Tu peux compter en plus
+              ceux qui ne sont pas dans la liste.
+            </Text>
+            <Dropdown
+              mode="multi"
+              items={props.blocItems}
+              label="Blocs validés"
+              placeholder="Aucun bloc coché"
+              value={props.selectedBlocs}
+              onChange={props.onBlocsChange}
+            />
+            <Text size="xs" appearance="gray">
+              Les blocs que vous sélectionnerez seront automatiquement validés comme réussis
+            </Text>
+          </Styled.BlocsWrapper>
+        </Anchor>
         <Styled.Card>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text variant="eyebrow" size={11}>
@@ -219,12 +224,14 @@ export function ActivityForm(props: ActivityFormProps) {
               : 'Coche des blocs ou choisis ton niveau'}
           </Text>
         </Styled.Card>
-        {props.autoVideos.length > 0 && (
-          <Text variant="eyebrow" size={11}>
-            Vidéos de tes méthodes · ajoutées automatiquement
-          </Text>
-        )}
-        <MediaSlider media={props.autoVideos} />
+        <Anchor id="post.videos" style={{ gap: theme.spacing.md }}>
+          {props.autoVideos.length > 0 && (
+            <Text variant="eyebrow" size={11}>
+              Vidéos de tes méthodes · ajoutées automatiquement
+            </Text>
+          )}
+          <MediaSlider media={props.autoVideos} />
+        </Anchor>
         <Dropdown
           items={props.sessionItems}
           label="Session"

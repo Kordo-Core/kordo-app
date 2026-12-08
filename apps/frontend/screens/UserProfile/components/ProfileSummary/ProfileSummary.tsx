@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { useTheme } from '@emotion/react';
-import { Text, Button } from 'kordo-ui';
+import { Text, Button, useAnchor } from 'kordo-ui';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import * as Styled from './ProfileSummary.styles';
 import { ProfileSummaryProps } from './ProfileSummary.types';
@@ -19,6 +19,8 @@ export const ProfileSummary: React.FC<ProfileSummaryProps> = ({
   onPressStat,
 }) => {
   const theme = useTheme();
+  // Repère de la visite guidée : seulement la carte des compteurs, sur mon profil
+  const statsRef = useAnchor(isOwnProfile && 'profile.summary');
   const cells: { label: string; value: number; pivot: RelationPivot }[] = [
     { label: 'Abonnements', value: stats.followingCount, pivot: 'following' },
     { label: 'Abonnés', value: stats.followersCount, pivot: 'followers' },
@@ -86,7 +88,7 @@ export const ProfileSummary: React.FC<ProfileSummaryProps> = ({
         </Text>
       </Animated.View>
 
-      <Styled.StatsCard>
+      <Styled.StatsCard ref={statsRef}>
         {cells.map((cell) => (
           <Styled.StatCell key={cell.label} onPress={() => onPressStat(cell.pivot)}>
             <Text variant="display" size="sm">
