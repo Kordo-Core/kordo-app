@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useMemo } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useTheme } from '@emotion/react';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -7,11 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   Easing,
-  Extrapolation,
   FadeIn,
   FadeInDown,
-  interpolate,
-  useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -149,31 +146,12 @@ export function RankingTab({ gymId, gymImage, header, period, onPeriodChange }: 
     return `Encore ${gap} pts pour la ${me.rank === 2 ? '1re' : `${me.rank - 1}e`}`;
   })();
 
-  // Parallaxe discrète : en défilant, le podium remonte un peu moins vite que la page et
-  // s'estompe légèrement, la photo en filigrane glisse à peine
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-  const podiumStyle = useAnimatedStyle(() => {
-    const y = Math.max(0, scrollY.value);
-    return {
-      opacity: interpolate(y, [0, 260], [1, 0.55], Extrapolation.CLAMP),
-      transform: [{ translateY: y * 0.18 }],
-    };
-  });
-  const textureStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: Math.max(0, scrollY.value) * 0.3 }],
-  }));
-
   const openProfile = (userId: string) => navigation.push('UserProfile', { userId });
 
   return (
     <View style={{ flex: 1 }}>
-      <Animated.ScrollView
+      <ScrollView
         style={{ flex: 1 }}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingBottom: me ? Math.max(24, insets.bottom) + 66 + 30 : 30,
@@ -198,12 +176,9 @@ export function RankingTab({ gymId, gymImage, header, period, onPeriodChange }: 
         >
           {/* Photo de la salle en filigrane */}
           {!!gymImage && (
-            <Animated.Image
+            <Image
               source={{ uri: gymImage }}
-              style={[
-                { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.12 },
-                textureStyle,
-              ]}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.12 }}
               resizeMode="cover"
             />
           )}
@@ -234,17 +209,14 @@ export function RankingTab({ gymId, gymImage, header, period, onPeriodChange }: 
           </View>
 
           {/* Podium : les marches reposent sur le bord bas du bandeau */}
-          <Animated.View
-            style={[
-              {
-                flexDirection: 'row',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                gap: theme.spacing.sm,
-                marginTop: 26,
-              },
-              podiumStyle,
-            ]}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-end',
+              justifyContent: 'center',
+              gap: theme.spacing.sm,
+              marginTop: 26,
+            }}
           >
             {podium.map(({ entry, bar, delay, label }) => (
               <View key={entry.user.id} style={{ width: 98, alignItems: 'center', gap: 6 }}>
@@ -281,7 +253,7 @@ export function RankingTab({ gymId, gymImage, header, period, onPeriodChange }: 
                 <Step height={bar} delay={delay} first={label === '1'} label={label} />
               </View>
             ))}
-          </Animated.View>
+          </View>
         </LinearGradient>
 
         {/* Liste, posée sous la carte */}
@@ -300,7 +272,7 @@ export function RankingTab({ gymId, gymImage, header, period, onPeriodChange }: 
             </Animated.View>
           ))}
         </View>
-      </Animated.ScrollView>
+      </ScrollView>
 
       {/* Ma position, épinglée en bas : mon prochain objectif et un raccourci pour enregistrer
           un bloc */}
